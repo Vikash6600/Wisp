@@ -25,6 +25,45 @@ body {
 body.light {
 	--mark: #c24b29;
 }
+html {
+	scrollbar-width: thin;
+	scrollbar-color: #8886 transparent;
+}
+body * {
+	scrollbar-color: color-mix(in srgb, var(--fg) 27%, transparent) transparent;
+	scrollbar-width: thin;
+}
+#taskOptions summary {
+	cursor: pointer;
+	color: var(--mut);
+}
+#taskOptions > .row {
+	margin-top: 10px;
+}
+#taskOptions label {
+	flex: 1;
+	min-width: 0;
+}
+#subSection {
+	display: grid;
+	gap: 8px;
+}
+#entry [hidden] {
+	display: none;
+}
+#entry .danger {
+	color: color-mix(in srgb, #f27383 65%, var(--fg));
+	border-radius: 12px;
+}
+body.light #entry .danger {
+	color: #93273c;
+}
+#entry .danger:hover {
+	background: color-mix(in srgb, #e65167 18%, transparent);
+}
+#deleteConfirm {
+	flex-wrap: wrap;
+}
 #sky {
 	position: fixed;
 	inset: 0;
@@ -106,6 +145,7 @@ svg {
 	stroke-linejoin: round;
 	vertical-align: -3px;
 }
+header .row,
 .end {
 	margin-left: auto;
 }
@@ -2416,7 +2456,7 @@ article.done footer {
 	#grid.autoFit {
 		grid-template-columns: repeat(var(--count,7), minmax(max-content, 1fr));
 		overflow-x: auto;
-		scrollbar-width: auto;
+		scrollbar-width: thin;
 	}
 	#grid.autoFit .day {
 		container-type: normal;
@@ -2588,19 +2628,24 @@ body.solid #entry :is(.choice, input, textarea):focus-visible {
 	}
 }
 
-#tools { display: flex; align-items: center; gap: 6px; padding: 4px 0; margin-left: auto; }
+#tools { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
 #tools svg {
 	width: 84px;
 	height: 34px;
-	--ink: #ede9dc;
-	--gold: #f4ad49;
+	--logo: var(--accent, var(--fg));
+	--detail: color-mix(in srgb, var(--logo) 78%, var(--base));
 	stroke: none;
-	fill: var(--ink);
+	fill: var(--logo);
 	overflow: visible;
 }
-body.light #tools svg {
-	--ink: #191a1d;
-	--gold: #b45c06;
+#tools .gaze { fill: var(--base); }
+@supports (color: oklch(from red l c h)) {
+	#tools svg {
+		--detail: oklch(from var(--logo) calc(l - .14) calc(c * 1.6) h);
+	}
+	body.light #tools svg {
+		--detail: oklch(from var(--logo) calc(l + .14) calc(c * 1.6) h);
+	}
 }
 #tools :is(.owl, .eyelids, .gaze) {
 	transform-box: fill-box;
@@ -2619,7 +2664,7 @@ body.light #tools svg {
 #tools.success .owl { transform: scale(.65); opacity: 0; }
 #tools.success .tick { stroke-dashoffset: 0; transition: stroke-dashoffset .32s .14s ease-out; }
 #tools .dot { transform-origin: 94.5px 15.5px; transition: fill .2s; }
-#tools.success .dot { fill: var(--gold); }
+#tools.success .dot { fill: var(--detail); }
 @media (prefers-reduced-motion: no-preference) {
 	#tools.success .dot { animation: wisp-hop .55s .35s ease both; }
 }

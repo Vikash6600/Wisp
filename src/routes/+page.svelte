@@ -401,12 +401,12 @@
 			{/await}
 		{/if}
 	{/if}
-	{#if uiStore.selectedTaskId}
+	{#if advanced && uiStore.selectedTaskId}
 		{#await import('$lib/components/tasks/TaskDetailSheet.svelte') then module}
 			<module.default />
 		{/await}
 	{/if}
-	<RecurringDeleteDialog />
+	{#if advanced}<RecurringDeleteDialog />{/if}
 	<DeleteSpaceDialog />
 	{#if uiStore.archiveOpen}
 		{#await import('$lib/components/navigation/ArchiveDialog.svelte') then module}

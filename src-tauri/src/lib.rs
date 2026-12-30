@@ -179,6 +179,12 @@ pub fn run() {
             sql: include_str!("../migrations/004_task_tags.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 5,
+            description: "atomic planner restore",
+            sql: include_str!("../migrations/005_planner_restore.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     let builder = tauri::Builder::default()

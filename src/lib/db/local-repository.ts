@@ -1,5 +1,5 @@
 import type { BackupPayload, ImportBackupResult } from '$lib/domain/backup';
-import { uuidv7 } from '$lib/domain/id';
+import { nowUtcMs, uuidv7 } from '$lib/domain/id';
 import type {
 	RecurrenceRule,
 	Space,
@@ -18,6 +18,7 @@ import type {
 	MaterializeRecurrenceOverrides,
 	MoveTaskTarget,
 	SearchResults,
+	PlannerImage,
 	SyncSnapshotPayload,
 	UpdateListInput,
 	UpdateRecurrenceRuleInput,
@@ -276,6 +277,20 @@ export class LocalRepository implements DbRepository {
 	exportSyncSnapshot(): Promise<SyncSnapshotPayload> {
 		return this.backupSyncOps.exportSyncSnapshot();
 	}
+	async replacePlanner(next: PlannerImage, backup: PlannerImage): Promise<void> {
+		if (this.state.oplog.filter(op => op.syncedAt === null).length !== backup.pending.length) {
+			throw new Error('The planner changed during restore. Try again.');
+		}
+		const { spaces, lists, recurrenceRules, tasks } = next.snapshot;
+		const state: LocalState = {
+			deviceId: this.state.deviceId, spaces, lists, recurrenceRules, tasks, oplog: next.pending,
+			meta: { ...this.state.meta, ...next.meta, planner_backup: JSON.stringify(backup),
+				planner_backup_at: String(nowUtcMs()) }
+		};
+		if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+		this.state = state;
+	}
+
 	applySyncSnapshot(snapshot: SyncSnapshotPayload): Promise<number> {
 		return this.backupSyncOps.applySyncSnapshot(snapshot);
 	}

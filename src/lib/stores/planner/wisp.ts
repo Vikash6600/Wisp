@@ -3,6 +3,7 @@ import { syncStore } from '../sync.svelte';
 import { commands } from '$lib/commands';
 import { addDays, getWeekStartKey } from '$lib/domain/dates';
 import { normalizeTags } from '$lib/domain/task-tags';
+import { parseVirtualTaskId } from '$lib/domain/recurrence';
 import type { Task } from '$lib/domain/types';
 import { plannerStore as planner } from '../planner.svelte';
 import { uiStore as ui } from '../ui.svelte';
@@ -16,6 +17,8 @@ type Draft = Destination & {
 	tags: string[];
 	subs: Item[];
 	version?: number;
+	startMinute?: number | null;
+	durationMinutes?: number | null;
 	originalSubs?: Item[];
 };
 
@@ -38,7 +41,11 @@ function card(t: Task, d: number) {
 		time,
 		tags: [...(t.tags ?? [])],
 		notes: t.notes,
-		advanced: !!(t.recurrenceId || t.linkedListId || t.linkedSpaceId || t.kind === 'event'),
+		kind: t.kind,
+		recurring: !!t.recurrenceId,
+		scheduledOnly: !!(t.recurrenceId || t.linkedListId || t.linkedSpaceId || t.kind === 'event'),
+		startMinute: t.startMinute,
+		durationMinutes: t.durationMinutes,
 		subs: planner.getSubtasksFromCache(t.id).map(item)
 	};
 }
@@ -142,6 +149,12 @@ export async function save(draft: Draft) {
 		throw new Error('Subtasks changed. Reopen the task.');
 	if (draft.tags.length > 12) throw new Error('Select up to 12 tags.');
 	const dest = target(draft);
+	const timing = {
+		startMinute: draft.startMinute === undefined ? old?.startMinute ?? null : draft.startMinute,
+		durationMinutes: draft.durationMinutes === undefined ? old?.durationMinutes ?? null : draft.durationMinutes
+	};
+	const occurrence = old && parseVirtualTaskId(old.id);
+	const childIds = new Map<string, string>();
 	const fields = { title: draft.name, notes: draft.notes || null, tags: normalizeTags(draft.tags) };
 	const inverses: Array<() => Promise<unknown>> = [];
 	async function undo() {
@@ -156,11 +169,28 @@ export async function save(draft: Draft) {
 		let id: string;
 		if (old) {
 			id = old.id;
-			if (old.scheduledDate !== draft.date || old.listId !== draft.list) {
+			if (occurrence) {
+				const { ruleId, occurrenceDate } = occurrence;
+				id = (await commands.materializeRecurrenceOccurrence(ruleId, occurrenceDate)).id;
+				if (children.length) {
+					const day = await commands.listWeekTasks(occurrenceDate, occurrenceDate);
+					const materialized = planner.getSubtasksFor(id, day);
+					if (children.length !== materialized.length)
+						throw new Error('Subtasks changed. Reopen the task.');
+					children.forEach((child, index) => childIds.set(child.id, materialized[index].id));
+				}
+			}
+			if (
+				old.scheduledDate !== draft.date ||
+				old.listId !== draft.list ||
+				(dest.type === 'day' &&
+					(timing.startMinute !== (old.startMinute ?? null) ||
+						timing.durationMinutes !== (old.durationMinutes ?? null)))
+			) {
 				await commands.moveTask(
 					id,
 					dest.type === 'day'
-						? { ...dest, startMinute: old.startMinute, durationMinutes: old.durationMinutes }
+						? { ...dest, ...timing, sortOrder: old.scheduledDate === draft.date ? old.sortOrder : undefined }
 						: dest
 				);
 				inverses.push(() => commands.moveTask(id, previous(old)));
@@ -173,7 +203,8 @@ export async function save(draft: Draft) {
 			const task = await commands.createTask({
 				...fields,
 				scheduledDate: draft.date,
-				listId: draft.list
+				listId: draft.list,
+				...timing
 			});
 			id = task.id;
 			inverses.push(() => commands.deleteTask(id));
@@ -186,20 +217,22 @@ export async function save(draft: Draft) {
 				if (old) inverses.push(() => commands.deleteTask(added.id));
 				if (sub.done) await commands.toggleTask(added.id, true);
 			} else {
+				const subId = childIds.get(prior.id) ?? prior.id;
 				if (prior.title !== sub.name) {
-					await commands.updateTask(prior.id, { title: sub.name });
-					inverses.push(() => commands.updateTask(prior.id, { title: prior.title }));
+					await commands.updateTask(subId, { title: sub.name });
+					inverses.push(() => commands.updateTask(subId, { title: prior.title }));
 				}
 				if (prior.completed !== sub.done) {
-					await commands.toggleTask(prior.id, sub.done);
-					inverses.push(() => commands.toggleTask(prior.id, prior.completed));
+					await commands.toggleTask(subId, sub.done);
+					inverses.push(() => commands.toggleTask(subId, prior.completed));
 				}
 			}
 		}
 		for (const sub of children) {
 			if (!draft.subs.some((s) => s.id === sub.id)) {
-				await commands.deleteTask(sub.id);
-				inverses.push(() => commands.restoreTask(sub.id));
+				const subId = childIds.get(sub.id) ?? sub.id;
+				await commands.deleteTask(subId);
+				inverses.push(() => commands.restoreTask(subId));
 			}
 		}
 		if (draft.date) await planner.goToDate(draft.date);
@@ -210,6 +243,39 @@ export async function save(draft: Draft) {
 		await undo();
 		throw error;
 	}
+}
+
+export async function remove(id: string, version: number) {
+	const task = planner.getTaskByIdFromCache(id);
+	if (!task || task.updatedAt !== version) throw new Error('Task changed. Reopen it to delete.');
+
+	const occurrence = parseVirtualTaskId(id);
+	const recurring = !!(occurrence || task.recurrenceId);
+	if (occurrence) {
+		const materialized = await commands.materializeRecurrenceOccurrence(
+			occurrence.ruleId,
+			occurrence.occurrenceDate
+		);
+		id = materialized.id;
+	}
+	if (recurring) {
+		await commands.updateTask(id, { isSkipped: true });
+	} else {
+		await commands.deleteTask(id);
+	}
+	const refresh = async () => {
+		syncStore.notifyLocalMutation();
+		await planner.refreshAllTaskViews();
+	};
+	await refresh();
+	return {
+		id,
+		undo: async () => {
+			if (recurring) await commands.updateTask(id, { isSkipped: false });
+			else await commands.restoreTask(id);
+			await refresh();
+		}
+	};
 }
 
 export async function list(title: string, color: string) {

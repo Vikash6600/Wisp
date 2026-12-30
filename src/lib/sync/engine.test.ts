@@ -3,6 +3,7 @@ import { createCommandBus } from '$lib/commands';
 import { LocalRepository } from '$lib/db/local-repository';
 import { encodeSyncPayload } from './crypto';
 import { runSyncCycle } from './engine';
+import { recoverPlanner } from './restore';
 import type { SyncAdapter } from './types';
 
 function createMemoryStorage(): Storage {
@@ -82,6 +83,62 @@ describe('sync engine (runSyncCycle)', () => {
 				writable: true
 			});
 		}
+	});
+
+	it('restores this device’s snapshot and subsequent uploads without leaking offline edits', async () => {
+		const adapter = new MemorySyncAdapter();
+		const { cmd } = await createIsolatedDevice();
+		const scheduledDate = '2026-12-08';
+		await cmd.createTask({ title: 'Snapshot', scheduledDate });
+		await runSyncCycle(adapter, { commands: cmd });
+		await cmd.createTask({ title: 'Uploaded later', scheduledDate });
+		await runSyncCycle(adapter, { commands: cmd, direction: 'upload' });
+		await cmd.createTask({ title: 'Offline', scheduledDate });
+		const remote = [...adapter.files.entries()];
+		const titles = async () => (await cmd.exportBackup()).tasks.map(t => t.title).sort();
+		await runSyncCycle(adapter, { commands: cmd, direction: 'restore' });
+		expect(await titles()).toEqual(['Snapshot', 'Uploaded later']);
+		expect(await cmd.countPendingSyncOps()).toBe(0);
+		await recoverPlanner(cmd);
+		expect(await titles()).toEqual(['Offline', 'Snapshot', 'Uploaded later']);
+		expect(await cmd.countPendingSyncOps()).toBe(1);
+		expect([...adapter.files.entries()]).toEqual(remote);
+	});
+
+	it('retains the local planner and queue on missing snapshots or corrupt deltas', async () => {
+		const adapter = new MemorySyncAdapter();
+		const { cmd } = await createIsolatedDevice();
+		const restore = () => runSyncCycle(adapter, { commands: cmd, direction: 'restore' });
+		await cmd.createTask({ title: 'Local', scheduledDate: '2026-12-08' });
+		await expect(restore()).rejects.toThrow('No full Drive snapshot');
+		await adapter.write('snapshots/latest.wtd', await encodeSyncPayload(await cmd.exportSyncSnapshot(), null));
+		await adapter.write('deltas/broken.wtd', new Uint8Array([0]));
+		await expect(restore()).rejects.toThrow();
+		expect(await cmd.countPendingSyncOps()).toBe(1);
+		expect(await cmd.getMeta('planner_backup')).toBeNull();
+		expect((await cmd.exportBackup()).tasks[0].title).toBe('Local');
+	});
+
+	it('does not replace the planner if the cloud copy is empty or local edits arrive mid-restore', async () => {
+		const adapter = new MemorySyncAdapter();
+		const { cmd } = await createIsolatedDevice();
+		const path = 'snapshots/latest.wtd';
+		const restore = () => runSyncCycle(adapter, { commands: cmd, direction: 'restore' });
+		await adapter.write(path, await encodeSyncPayload(await cmd.exportSyncSnapshot(), null));
+		const scheduledDate = '2026-12-08';
+		await cmd.createTask({ title: 'Before', scheduledDate });
+		await expect(restore()).rejects.toThrow('no active planner data');
+		await adapter.write(path, await encodeSyncPayload(await cmd.exportSyncSnapshot(), null));
+		const list = adapter.list.bind(adapter);
+		let changed = false;
+		adapter.list = async prefix => {
+			if (!changed) await cmd.createTask({ title: 'During', scheduledDate });
+			changed = true;
+			return list(prefix);
+		};
+		await expect(restore()).rejects.toThrow('planner changed');
+		expect(await cmd.countPendingSyncOps()).toBe(2);
+		expect(await cmd.getMeta('planner_backup')).toBeNull();
 	});
 
 	it('uploads only local changes and downloads without sending pending edits', async () => {

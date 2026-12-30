@@ -19,6 +19,7 @@ import type {
 	MaterializeRecurrenceOverrides,
 	MoveTaskTarget,
 	SearchResults,
+	PlannerImage,
 	SyncSnapshotPayload,
 	UpdateListInput,
 	UpdateRecurrenceRuleInput,
@@ -312,6 +313,15 @@ export class SqliteRepository implements DbRepository {
 	exportSyncSnapshot(): Promise<SyncSnapshotPayload> {
 		return this.syncOps.exportSyncSnapshot();
 	}
+	async replacePlanner(next: PlannerImage, backup: PlannerImage): Promise<void> {
+		await this.withWriteLock(async () => {
+			await this.requireDb().execute(
+				'INSERT INTO planner_restore (image, backup, saved_at) VALUES ($1, $2, $3)',
+				[JSON.stringify(next), JSON.stringify(backup), nowUtcMs()]
+			);
+		});
+	}
+
 	applySyncSnapshot(snapshot: SyncSnapshotPayload): Promise<number> {
 		return this.syncOps.applySyncSnapshot(snapshot);
 	}

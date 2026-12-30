@@ -52,10 +52,25 @@ account.onclick = () => {
 	themes.close();
 	api.tools('account');
 };
-details.onclick = () => {
-	modal.close();
-	api.details(editing.id);
+function confirmTaskDeletion(show) {
+	deleteConfirm.hidden = !show;
+	saveTaskActions.hidden = show;
+	if (show) keepTask.focus();
+	else if (!deleteTaskButton.hidden) deleteTaskButton.focus();
+}
+deleteTaskButton.onclick = () => confirmTaskDeletion(true);
+keepTask.onclick = () => confirmTaskDeletion(false);
+confirmDelete.onclick = async () => {
+	const task = editing;
+	const deleted = await commit(textFor(task.recurring ? 'Occurrence deleted' : 'Task deleted'),
+		() => api.remove(task.id, task.version));
+	if (deleted) modal.close();
 };
+modal.addEventListener('cancel', (event) => {
+	if (deleteConfirm.hidden) return;
+	event.preventDefault();
+	confirmTaskDeletion(false);
+});
 syncOptions.onclick = () => {
 	themes.close();
 	api.tools('sync');

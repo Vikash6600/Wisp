@@ -11,7 +11,11 @@
 	const configured = $derived(desktop && Boolean(syncStore.gdriveClientId.trim()));
 
 	async function login() {
-		if (await syncStore.signInAndSync()) onContinue?.();
+		if (await syncStore.signInAndSync()) {
+			if (onContinue) onContinue();
+			else if (onSync) onSync();
+			else uiStore.setSettingsSection('sync');
+		}
 	}
 </script>
 

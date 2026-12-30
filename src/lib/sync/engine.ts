@@ -3,6 +3,7 @@ import type { SyncSnapshotPayload } from '$lib/db';
 import { nowUtcMs, uuidv7 } from '$lib/domain/id';
 import type { SyncOp } from '$lib/domain/types';
 import { decodeSyncPayload, encodeSyncPayload } from './crypto';
+import { restoreFromCloud } from './restore';
 import type { SyncAdapter } from './types';
 
 export interface SyncDeltaFile {
@@ -105,7 +106,7 @@ async function uploadPending(
 	return { pushedOps, batches };
 }
 
-export type SyncDirection = 'both' | 'upload' | 'download';
+export type SyncDirection = 'both' | 'upload' | 'download' | 'restore';
 
 export async function runSyncCycle(
 	adapter: SyncAdapter,
@@ -121,6 +122,7 @@ export async function runSyncCycle(
 	const report = options.onProgress;
 	const deviceId = await cmd.getDeviceId();
 	const direction = options.direction ?? 'both';
+	if (direction === 'restore') return restoreFromCloud(adapter, cmd, passphrase, report);
 
 	// A one-way upload writes only pending deltas. Compaction requires a pull first.
 	if (direction === 'upload') {

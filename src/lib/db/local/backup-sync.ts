@@ -168,6 +168,8 @@ export function createLocalBackupSyncOps(ctx: LocalContext) {
 
 		async clearAllData(): Promise<void> {
 			const state = ctx.getState();
+			delete state.meta?.planner_backup;
+			delete state.meta?.planner_backup_at;
 			const now = nowUtcMs();
 			for (const t of state.tasks) {
 				if (t.deletedAt === null) {

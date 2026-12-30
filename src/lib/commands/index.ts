@@ -8,6 +8,7 @@ import {
 	type MaterializeRecurrenceOverrides,
 	type MoveTaskTarget,
 	type SearchResults,
+	type PlannerImage,
 	type SyncSnapshotPayload,
 	type UpdateListInput,
 	type UpdateRecurrenceRuleInput,
@@ -88,6 +89,7 @@ export interface AppCommands {
 	applyRemoteSyncOps(ops: SyncOp[]): Promise<number>;
 	exportSyncSnapshot(): Promise<SyncSnapshotPayload>;
 	applySyncSnapshot(snapshot: SyncSnapshotPayload): Promise<number>;
+	replacePlanner(next: PlannerImage, backup: PlannerImage): Promise<void>;
 }
 
 export function createCommandBus(ctx: CommandContext): AppCommands {
@@ -179,6 +181,7 @@ export function createCommandBus(ctx: CommandContext): AppCommands {
 			(await ctx.getRepo()).markSyncOpsSynced(opIds, syncedAt),
 		applyRemoteSyncOps: async (ops) => (await ctx.getRepo()).applyRemoteSyncOps(ops),
 		exportSyncSnapshot: async () => (await ctx.getRepo()).exportSyncSnapshot(),
+		replacePlanner: async (next, backup) => (await ctx.getRepo()).replacePlanner(next, backup),
 		applySyncSnapshot: async (snapshot) => (await ctx.getRepo()).applySyncSnapshot(snapshot)
 	};
 }

@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 const commands = vi.hoisted(() => ({
 	getTaskById: vi.fn(),
+	materializeRecurrenceOccurrence: vi.fn(),
 	moveTask: vi.fn(),
 	listWeekTasks: vi.fn(),
 	createTask: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock('../planner.svelte', () => ({ plannerStore: planner }));
 vi.mock('../ui.svelte', () => ({ uiStore: {} }));
 vi.mock('../sync.svelte', () => ({ syncStore: { notifyLocalMutation: vi.fn() } }));
 
-import { move, save } from './wisp';
+import { move, remove, save } from './wisp';
 
 const draft = {
 	name: 'Review',
@@ -46,6 +47,25 @@ beforeEach(() => {
 		listId: null
 	});
 	planner.getSubtasksFromCache.mockReturnValue([]);
+});
+
+it('deletes a task through the command bus and restores it on undo', async () => {
+	await expect(remove('root', 2)).rejects.toThrow('Task changed');
+	expect(commands.deleteTask).not.toHaveBeenCalled();
+	const result = await remove('root', 3);
+	expect(commands.deleteTask).toHaveBeenCalledWith('root');
+	await result.undo();
+	expect(commands.restoreTask).toHaveBeenCalledWith('root');
+});
+
+it('keeps recurring subtasks available when undoing an occurrence deletion', async () => {
+	const occurrence = 'virtual:rule:2026-12-29';
+	commands.materializeRecurrenceOccurrence.mockResolvedValue({ id: 'instance' });
+	const result = await remove(occurrence, 3);
+	expect(commands.materializeRecurrenceOccurrence).toHaveBeenCalledWith('rule', '2026-12-29');
+	expect(commands.updateTask).toHaveBeenCalledWith('instance', { isSkipped: true });
+	await result.undo();
+	expect(commands.updateTask).toHaveBeenCalledWith('instance', { isSkipped: false });
 });
 
 it('saves tags, notes and completed children and undoes the new parent', async () => {
