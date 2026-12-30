@@ -1,0 +1,1 @@
+ALTER TABLE tasks ADD COLUMN tags_json TEXT NOT NULL DEFAULT '[]';
