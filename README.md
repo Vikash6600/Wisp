@@ -143,7 +143,9 @@ Run `pnpm build:windows` to create the portable app, a per-user installer, and S
 
 The Windows build script looks for the compiler in `%LOCALAPPDATA%\Wisp\Rust-1.101.0\bin`, then falls back to Cargo on PATH. It uses the existing app identifier and database, so the earlier WeeklyTracker and Wisp share data. Keep only one running at a time.
 
-For a Google-enabled build, set `WISP_GOOGLE_DESKTOP_JSON` to the absolute path of the downloaded Google Desktop client JSON outside the repository before running the build. The build reads the installed client fields only. Never use web application secrets or service account keys. People using the resulting app choose Continue with Google on first launch or open Wisp → Account. Google displays the actual account chooser in the system browser. Continue with Google requests Drive permission and waits for a sync choice. An unconfigured build supports offline use.
+For GitHub Actions, add a repository secret named `WISP_GOOGLE_DESKTOP_JSON` containing the **full JSON contents** downloaded for a Google Desktop OAuth client. Both Windows executable builds and tagged desktop releases require the installed client ID and secret. These two values are visible in the distributed app. Never use a web client or service account. To set the secret from PowerShell, run `Get-Content -Raw -LiteralPath 'C:\path\desktop.json' | gh secret set WISP_GOOGLE_DESKTOP_JSON` from the repository.
+
+For local Windows builds, set the environment variable `WISP_GOOGLE_DESKTOP_JSON` to the **absolute file path** outside the repository before running the build. Local builds without credentials support offline use.
 
 Open the Wisp menu for search, AI, time blocks, board management, backup and restore under Data, archive, and print. The toolbar in the advanced workspace returns to Wisp.
 

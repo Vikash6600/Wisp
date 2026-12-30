@@ -61,6 +61,7 @@ jobs:
       - name: Build and create GitHub Release
         uses: tauri-apps/tauri-action@v0
         env:
+          WISP_RELEASE_GOOGLE_JSON: ${{ secrets.WISP_GOOGLE_DESKTOP_JSON || '{}' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}

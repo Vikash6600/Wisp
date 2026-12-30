@@ -44,6 +44,7 @@ Quick reference for AI agents and developers on where features live and how non-
 - **Tests**: Run `pnpm test` (`Vitest` unit tests in `src/lib/**/*.test.ts`) and `cargo test --manifest-path src-tauri/Cargo.toml` for Rust security/HTTP/FS/MCP unit tests.
 
 ### Optional Google identity
+- Desktop Actions builds pass the contents of the `WISP_GOOGLE_DESKTOP_JSON` secret as `WISP_RELEASE_GOOGLE_JSON` to `vite.config.ts`. Local `scripts/windows-release.mjs` uses `WISP_GOOGLE_DESKTOP_JSON` as a file path instead.
 
 - `components/GoogleAccount.svelte` is shared by first-run onboarding and General settings. Desktop identity uses the existing system-browser PKCE loopback in `sync/google-drive-adapter.ts` and reads verified UserInfo. Local mode needs no OAuth configuration.
 - `stores/sync.svelte.ts` remembers only the profile for identity-only login. The explicit Drive connection checks the Google subject against the profile and the persistent planner owner before starting a cycle. Sign-out clears Drive tokens and leaves planner data and the owner binding intact.
@@ -52,7 +53,7 @@ Quick reference for AI agents and developers on where features live and how non-
 
 ### Wisp interface
 
-- The Wisp overview uses the owl W in `static/wisp/icon.svg` and the full inline wordmark in `static/wisp/index.html`. The top-left wordmark opens Tools. The whole wordmark uses the theme accent. Eyes, beak, tick and bouncing dot share a contrasting shade of that accent. `planner.js` calls `celebrateCompletion()` in `wordmark.js` only after a successful completion. Keep the native icons under `src-tauri/icons` in sync with the W.
+- The Wisp overview uses the owl W in `static/wisp/icon.svg` and the full inline wordmark in `static/wisp/index.html`. The top-left wordmark opens Tools. The owl W fades from foreground to theme accent with amber eyes and an orange beak. Light themes use darker features and pale pupils. The lettering, tick and bouncing dot follow the accent. `planner.js` calls `celebrateCompletion()` in `wordmark.js` only after a successful completion. Keep the native icons under `src-tauri/icons` in sync with the W.
 
 - In the Wisp overview, `WispPlanner.svelte` keeps native controls above the iframe. Only `static/wisp/index.html`’s `main` scrolls vertically beneath the header and dock. Drag auto-scroll in `static/wisp/tasks.js` uses its bounds.
 
