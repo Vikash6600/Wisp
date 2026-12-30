@@ -69,10 +69,49 @@ function parseIntMeta(raw: string | null, fallback = 0): number {
 	return Number.isFinite(n) ? n : fallback;
 }
 
+async function uploadPending(
+	adapter: SyncAdapter,
+	cmd: AppCommands,
+	deviceId: string,
+	passphrase: string | null,
+	report?: (progress: SyncProgress) => void
+) {
+	let batches = 0;
+	let pushedOps = 0;
+	for (let batchIdx = 0; batchIdx < MAX_PUSH_BATCHES; batchIdx++) {
+		const localPendingOps = await cmd.listPendingSyncOps(PUSH_BATCH_SIZE);
+		if (localPendingOps.length === 0) break;
+
+		report?.({ phase: 'pushing_ops', count: localPendingOps.length });
+		const now = nowUtcMs();
+		const delta: SyncDeltaFile = {
+			version: 1,
+			deviceId,
+			createdAt: now,
+			ops: localPendingOps
+		};
+		const encoded = await encodeSyncPayload(delta, passphrase);
+		const deltaPath = `deltas/${deviceId}/${String(now).padStart(13, '0')}-${uuidv7().slice(-6)}.wtd`;
+		await adapter.write(deltaPath, encoded);
+		await cmd.markSyncOpsSynced(
+			localPendingOps.map((op) => op.opId),
+			now
+		);
+		pushedOps += localPendingOps.length;
+		batches++;
+
+		if (localPendingOps.length < PUSH_BATCH_SIZE) break;
+	}
+	return { pushedOps, batches };
+}
+
+export type SyncDirection = 'both' | 'upload' | 'download';
+
 export async function runSyncCycle(
 	adapter: SyncAdapter,
 	options: {
 		passphrase?: string | null;
+		direction?: SyncDirection;
 		commands?: AppCommands;
 		onProgress?: (progress: SyncProgress) => void;
 	} = {}
@@ -81,6 +120,15 @@ export async function runSyncCycle(
 	const cmd = options.commands ?? commands;
 	const report = options.onProgress;
 	const deviceId = await cmd.getDeviceId();
+	const direction = options.direction ?? 'both';
+
+	// A one-way upload writes only pending deltas. Compaction requires a pull first.
+	if (direction === 'upload') {
+		const { pushedOps } = await uploadPending(adapter, cmd, deviceId, passphrase, report);
+		const syncedAt = nowUtcMs();
+		await cmd.setMeta(META_LAST_SYNCED_AT, String(syncedAt));
+		return { pushedOps, pulledOps: 0, appliedSnapshot: false, syncedAt };
+	}
 
 	const [rawApplied, rawLastSnapTs, rawDeltasSince] = await Promise.all([
 		cmd.getMeta(META_APPLIED_FILES),
@@ -135,33 +183,12 @@ export async function runSyncCycle(
 		appliedSet.add(path);
 	}
 
-	let pushedOps = 0;
-	for (let batchIdx = 0; batchIdx < MAX_PUSH_BATCHES; batchIdx++) {
-		const localPendingOps = await cmd.listPendingSyncOps(PUSH_BATCH_SIZE);
-		if (localPendingOps.length === 0) break;
+	const { pushedOps, batches } = direction === 'download'
+		? { pushedOps: 0, batches: 0 }
+		: await uploadPending(adapter, cmd, deviceId, passphrase, report);
+	deltasSinceSnapshot += batches;
 
-		report?.({ phase: 'pushing_ops', count: localPendingOps.length });
-		const now = nowUtcMs();
-		const delta: SyncDeltaFile = {
-			version: 1,
-			deviceId,
-			createdAt: now,
-			ops: localPendingOps
-		};
-		const encoded = await encodeSyncPayload(delta, passphrase);
-		const deltaPath = `deltas/${deviceId}/${String(now).padStart(13, '0')}-${uuidv7().slice(-6)}.wtd`;
-		await adapter.write(deltaPath, encoded);
-		await cmd.markSyncOpsSynced(
-			localPendingOps.map((op) => op.opId),
-			now
-		);
-		pushedOps += localPendingOps.length;
-		deltasSinceSnapshot += 1;
-
-		if (localPendingOps.length < PUSH_BATCH_SIZE) break;
-	}
-
-	if (!hadRemoteSnapshot || deltasSinceSnapshot >= COMPACT_EVERY_DELTAS) {
+	if (direction === 'both' && (!hadRemoteSnapshot || deltasSinceSnapshot >= COMPACT_EVERY_DELTAS)) {
 		report?.({ phase: 'uploading_snapshot' });
 		const snapshot = await cmd.exportSyncSnapshot();
 		const encodedSnapshot = await encodeSyncPayload(snapshot, passphrase);

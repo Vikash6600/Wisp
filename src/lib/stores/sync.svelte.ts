@@ -1,5 +1,5 @@
 import { commands, registerMutationListener } from '$lib/commands';
-import { runSyncCycle, type SyncProgress } from '$lib/sync/engine';
+import { runSyncCycle, type SyncDirection, type SyncProgress } from '$lib/sync/engine';
 import {
 	authorizeGoogleDrive,
 	signInWithGoogle,
@@ -422,7 +422,7 @@ class SyncStore {
 		this.persistConfig();
 	}
 
-	async syncNow(): Promise<boolean> {
+	async syncNow(direction: SyncDirection = 'both'): Promise<boolean> {
 		if (!this.enabled || this.isSyncing) return false;
 		const adapter = this.createAdapter();
 		if (!adapter) return false;
@@ -432,6 +432,7 @@ class SyncStore {
 		this.lastError = null;
 		try {
 			const res = await runSyncCycle(adapter, {
+				direction,
 				passphrase: this.passphrase.trim() || null,
 				onProgress: (progress) => {
 					this.syncProgress = progress;

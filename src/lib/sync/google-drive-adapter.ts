@@ -117,7 +117,7 @@ export async function authorizeGoogleDrive(
 ): Promise<GoogleDriveConfig & { profile: GoogleProfile }> {
 	const trimmedId = clientId.trim();
 	if (!trimmedId) {
-		throw new Error('Ingresa un Google OAuth Client ID válido.');
+		throw new Error('Enter a valid Google OAuth client ID.');
 	}
 
 	const codeVerifier = generateRandomUrlSafe(32);
@@ -200,7 +200,7 @@ export class GoogleDriveSyncAdapter implements SyncAdapter {
 			return this.config.accessToken;
 		}
 		if (!this.config.refreshToken) {
-			throw new Error('La sesión de Google Drive expiró. Vuelve a conectar tu cuenta.');
+			throw new Error('Your Google Drive session expired. Reconnect your account.');
 		}
 
 		const params = new URLSearchParams({
@@ -262,7 +262,7 @@ export class GoogleDriveSyncAdapter implements SyncAdapter {
 				['Authorization', `Bearer ${token}`]
 			]);
 			if (resp.status < 200 || resp.status >= 300) {
-				throw new Error(formatDriveApiError('Error listando Google Drive', resp.status, resp.bytes));
+				throw new Error(formatDriveApiError('Could not list Google Drive files', resp.status, resp.bytes));
 			}
 			const data = parseJsonBody<{ files?: DriveFileMeta[]; nextPageToken?: string }>(resp.bytes);
 			for (const f of data.files ?? []) {
@@ -309,7 +309,7 @@ export class GoogleDriveSyncAdapter implements SyncAdapter {
 		}
 		if (resp.status < 200 || resp.status >= 300) {
 			throw new Error(
-				formatDriveApiError('Error descargando archivo de Google Drive', resp.status, resp.bytes)
+				formatDriveApiError('Could not download the Google Drive file', resp.status, resp.bytes)
 			);
 		}
 		return resp.bytes;
@@ -333,7 +333,7 @@ export class GoogleDriveSyncAdapter implements SyncAdapter {
 			if (resp.status >= 200 && resp.status < 300) return;
 			if (resp.status !== 404) {
 				throw new Error(
-					formatDriveApiError('Error actualizando archivo en Google Drive', resp.status, resp.bytes)
+					formatDriveApiError('Could not update the Google Drive file', resp.status, resp.bytes)
 				);
 			}
 			this.fileIdCache.delete(path);
@@ -366,7 +366,7 @@ export class GoogleDriveSyncAdapter implements SyncAdapter {
 		);
 		if (resp.status < 200 || resp.status >= 300) {
 			throw new Error(
-				formatDriveApiError('Error subiendo archivo a Google Drive', resp.status, resp.bytes)
+				formatDriveApiError('Could not upload the Google Drive file', resp.status, resp.bytes)
 			);
 		}
 		const created = parseJsonBody<DriveFileMeta>(resp.bytes);
@@ -387,7 +387,7 @@ export class GoogleDriveSyncAdapter implements SyncAdapter {
 			return;
 		}
 		throw new Error(
-			formatDriveApiError('Error eliminando archivo en Google Drive', resp.status, resp.bytes)
+			formatDriveApiError('Could not delete the Google Drive file', resp.status, resp.bytes)
 		);
 	}
 }

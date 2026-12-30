@@ -3,6 +3,10 @@
 }
 body {
 	margin: 0;
+	display: flex;
+	flex-direction: column;
+	height: 100dvh;
+	overflow: clip;
 	--base: #11182c;
 	--fg: white;
 	--panel: #141933;
@@ -102,13 +106,6 @@ svg {
 	stroke-linejoin: round;
 	vertical-align: -3px;
 }
-strong svg {
-	width: 26px;
-	height: 26px;
-	stroke-width: 5;
-	stroke: var(--mark);
-}
-header .row,
 .end {
 	margin-left: auto;
 }
@@ -161,7 +158,11 @@ nav .active {
 	background: linear-gradient(90deg, var(--fg) 50%, transparent 50%) !important;
 }
 main {
-	margin: 0 3.6% 40px;
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding: 0 3.6% 44px;
 }
 section {
 	margin: 39px 0 32px;
@@ -545,12 +546,6 @@ body:not(.solid):before {
 strong {
 	font-size: 23px;
 }
-strong svg {
-	stroke: var(--mark);
-}
-main {
-	margin-bottom: 136px;
-}
 #palette,
 #bar button {
 	background: var(--panel);
@@ -791,7 +786,7 @@ body:not(.solid) nav b {
 	header,
 	body:not(.solid) header {
 		height: 60px;
-		padding-top: 5px;
+		padding-top: 0;
 	}
 	#bar {
 		margin: 10px 0 18px;
@@ -849,9 +844,6 @@ body:not(.solid) nav b {
 	#lists {
 		grid-template-columns: 1fr;
 	}
-	main {
-		margin-bottom: 112px;
-	}
 }
 @media (prefers-reduced-motion: reduce) {
 	#dock {
@@ -860,17 +852,15 @@ body:not(.solid) nav b {
 }
 #dock {
 	position: fixed;
-	top: 16px;
+	top: 9px;
 	bottom: auto;
 	animation: none;
 	padding: 5px;
 }
 header,
 body:not(.solid) header {
-	height: 92px;
-}
-main {
-	margin-bottom: 44px;
+	flex: none;
+	height: 76px;
 }
 #grid {
 	grid-template-columns: repeat(var(--count,7), minmax(178px, 1fr));
@@ -998,14 +988,14 @@ dialog[open] {
 }
 @media (max-width: 800px) {
 	#dock {
-		top: 67px;
+		top: 56px;
 	}
 	header,
 	body:not(.solid) header {
 		height: 60px;
 	}
 	main {
-		margin-top: 82px;
+		margin-top: 62px;
 	}
 	#grid {
 		grid-template-columns: repeat(var(--count,7), 100%);
@@ -1038,9 +1028,6 @@ header .primary {
 }
 header .primary:hover {
 	transform: translateY(-1px);
-}
-#dock {
-	position: absolute;
 }
 article,
 article * {
@@ -2601,7 +2588,49 @@ body.solid #entry :is(.choice, input, textarea):focus-visible {
 	}
 }
 
-#tools{display:flex;align-items:center;gap:6px;padding:4px 0}
+#tools { display: flex; align-items: center; gap: 6px; padding: 4px 0; margin-left: auto; }
+#tools svg {
+	width: 84px;
+	height: 34px;
+	--ink: #ede9dc;
+	--gold: #f4ad49;
+	stroke: none;
+	fill: var(--ink);
+	overflow: visible;
+}
+body.light #tools svg {
+	--ink: #191a1d;
+	--gold: #b45c06;
+}
+#tools :is(.owl, .eyelids, .gaze) {
+	transform-box: fill-box;
+	transform-origin: center;
+	transition: transform .22s ease, opacity .2s;
+}
+#tools .gaze {
+	transform: translate(var(--eye-x, 0px), var(--eye-y, 0px));
+	transition-duration: .12s;
+}
+#tools .tick {
+	stroke-dasharray: 100;
+	stroke-dashoffset: 100;
+	transition: stroke-dashoffset .16s;
+}
+#tools.success .owl { transform: scale(.65); opacity: 0; }
+#tools.success .tick { stroke-dashoffset: 0; transition: stroke-dashoffset .32s .14s ease-out; }
+#tools .dot { transform-origin: 94.5px 15.5px; transition: fill .2s; }
+#tools.success .dot { fill: var(--gold); }
+@media (prefers-reduced-motion: no-preference) {
+	#tools.success .dot { animation: wisp-hop .55s .35s ease both; }
+}
+@keyframes wisp-hop {
+	0%, 100% { transform: translateY(0); }
+	45% { transform: translateY(-5px); }
+	75% { transform: translateY(1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+	#tools svg * { transition: none !important; }
+}
 #tools span{font-size:15px;color:var(--mut)}
 .toolLinks{flex-wrap:wrap;gap:3px;margin-bottom:10px}
 .toolLinks button{font-size:12px;padding:6px 9px;border:1px solid var(--line);border-radius:22px}

@@ -435,9 +435,11 @@ function render() {
 			let btn = card.querySelector('button');
 			btn.setAttribute('aria-label', t.name);
 			btn.setAttribute('aria-pressed', !!t.done);
-			btn.onclick = () => {
+			btn.onclick = async () => {
 				closePeek();
-				commit(t.done ? 'Task reopened' : 'Task completed', () => api.toggle(t.id, !t.done));
+				const done = !t.done;
+				const saved = await commit(done ? 'Task completed' : 'Task reopened', () => api.toggle(t.id, done));
+				if (saved && done) celebrateCompletion();
 			};
 			enableDetails(card, t);
 			col.append(card);
