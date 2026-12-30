@@ -46,6 +46,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build Wisp.exe
+        env:
+          WISP_RELEASE_GOOGLE_JSON: ${{ secrets.WISP_GOOGLE_DESKTOP_JSON || '{}' }}
         run: pnpm build:exe
 
       - name: Upload executable and checksum

@@ -2638,7 +2638,14 @@ body.solid #entry :is(.choice, input, textarea):focus-visible {
 	fill: var(--logo);
 	overflow: visible;
 }
-#tools .gaze { fill: var(--base); }
+#tools .owl {
+	--detail: color-mix(in srgb, #ffb437 85%, var(--logo));
+}
+#tools .owl > path:last-child { fill: #ff793b; }
+#tools .gaze { fill: #21170f; }
+body.light #tools .owl { --detail: color-mix(in srgb, #bd5200 85%, var(--logo)); }
+body.light #tools .owl > path:last-child { fill: #b93512; }
+body.light #tools .gaze { fill: #fff9eb; }
 @supports (color: oklch(from red l c h)) {
 	#tools svg {
 		--detail: oklch(from var(--logo) calc(l - .14) calc(c * 1.6) h);
