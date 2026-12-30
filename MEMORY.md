@@ -50,6 +50,8 @@ Quick reference for AI agents and developers on where features live and how non-
 
 ### Wisp interface
 
+- The Wisp overview uses the owl W in `static/wisp/icon.svg` and the full inline wordmark in `static/wisp/index.html`. The top-right wordmark opens Tools. `planner.js` calls `celebrateCompletion()` in `wordmark.js` only after a successful completion. Keep the native icons under `src-tauri/icons` in sync with the W.
+
 - In the Wisp overview, `WispPlanner.svelte` keeps native controls above the iframe. Only `static/wisp/index.html`’s `main` scrolls vertically beneath the header and dock. Drag auto-scroll in `static/wisp/tasks.js` uses its bounds.
 
 - `domain/wisp-themes.ts` holds the 18 palettes. `WispBackdrop.svelte` applies the selected palette to root CSS tokens and draws the optional landscape. Appearance settings keep Classic available.
