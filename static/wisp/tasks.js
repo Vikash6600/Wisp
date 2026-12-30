@@ -534,9 +534,17 @@ subName.onkeydown = (e) => {
 };
 function add(d, t = null) {
 	closePeek();
-	if (t?.advanced) return api.details(t.id);
 	listIdsAtOpen = listIds;
-	details.hidden = !t;
+	deleteTaskButton.hidden = !t;
+	deleteConfirm.hidden = true;
+	saveTaskActions.hidden = false;
+	deletePrompt.textContent = textFor(t?.recurring ? 'Delete this occurrence?' : 'Delete this task?');
+	taskOptions.open = false;
+	taskTime.value = t?.startMinute == null ? '' :
+		String(Math.floor(t.startMinute / 60)).padStart(2, '0') + ':' +
+		String(t.startMinute % 60).padStart(2, '0');
+	taskDuration.value = t?.durationMinutes ?? '';
+	subSection.hidden = t?.kind === 'event';
 	editing = t;
 	entry.querySelector('h2').textContent = textFor(t ? 'Task details' : 'New task');
 	entry.querySelector('.primary').textContent = textFor(t ? 'Save changes' : 'Add task');
@@ -547,7 +555,7 @@ function add(d, t = null) {
 	refreshCount();
 	dest.replaceChildren(
 		new Option(textFor('Scheduled task'), 'scheduled'),
-		...names.map((n, i) => new Option(textFor('List') + ' · ' + n, i + 7))
+		...names.flatMap((n, i) => t?.scheduledOnly ? [] : [new Option(textFor('List') + ' · ' + n, i + 7)])
 	);
 	dest.value = d < 7 ? 'scheduled' : String(d);
 	planDate.value = key(date(d < 7 ? d : selected));
@@ -561,6 +569,9 @@ function add(d, t = null) {
 		syncDest();
 		dateLabel.hidden = !scheduled;
 		planDate.required = scheduled;
+		taskOptions.hidden = !scheduled;
+		taskTime.disabled = !scheduled;
+		taskDuration.disabled = !scheduled;
 	};
 	dest.onchange();
 	titleError.hidden = true;
@@ -575,7 +586,8 @@ entry.onsubmit = async (e) => {
 	if (!validateTitle()) return;
 	if (!tagCreator.hidden && tagInput.value.trim()) makeNewTag();
 	if (subName.value.trim()) appendSub();
-	let scheduled = dest.value === 'scheduled';
+	const scheduled = dest.value === 'scheduled';
+	const [hour, minute] = taskTime.value.split(':').map(Number);
 	const draft = {
 		id: editing?.id,
 		version: editing?.version,
@@ -584,6 +596,8 @@ entry.onsubmit = async (e) => {
 		tags: [...draftTags],
 		notes: notes.value.trim(),
 		subs: readSubs(),
+		startMinute: scheduled && taskTime.value ? hour * 60 + minute : null,
+		durationMinutes: scheduled && taskTime.value ? Number(taskDuration.value || 60) : null,
 		date: scheduled ? planDate.value : null,
 		list: scheduled ? null : listIdsAtOpen[Number(dest.value) - 7]
 	};

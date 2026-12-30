@@ -43,14 +43,17 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Optional Google account', () => {
-	it('starts the first Drive sync as soon as Google consent completes', async () => {
+	it('waits for a direction after Google consent', async () => {
 		const sync = await store();
 		sync.gdriveClientId = 'desktop';
 		grant();
 		expect(await sync.signInAndSync()).toBe(true);
 		expect(sync.enabled).toBe(true);
 		expect(sync.profile).toEqual(profile);
-		expect(runSyncCycle).toHaveBeenCalledTimes(1);
+		expect(sync.autoSyncEnabled).toBe(false);
+		expect(runSyncCycle).not.toHaveBeenCalled();
+		await sync.syncNow('download');
+		expect(runSyncCycle).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({direction: 'download'}));
 		expect(request.mock.calls[0][1]).toMatchObject({
 			authUrlTemplate: expect.stringContaining('drive.appdata')
 		});
@@ -73,22 +76,44 @@ describe('Optional Google account', () => {
 		grant();
 		await sync.connectGoogleDrive('desktop', '', '');
 		vi.useFakeTimers();
+		sync.setGoogleAutoSync(true);
 		try {
 			sync.notifyLocalMutation();
 			sync.notifyLocalMutation();
 			await vi.advanceTimersByTimeAsync(5000);
-			expect(runSyncCycle).toHaveBeenCalledTimes(2);
+			expect(runSyncCycle).toHaveBeenCalledTimes(1);
 			sync.notifyLocalMutation();
 			sync.setGoogleAutoSync(false);
 			sync.notifyLocalMutation();
 			await vi.advanceTimersByTimeAsync(5000);
-			expect(runSyncCycle).toHaveBeenCalledTimes(2);
+			expect(runSyncCycle).toHaveBeenCalledTimes(1);
 			await sync.syncNow();
-			expect(runSyncCycle).toHaveBeenCalledTimes(3);
+			expect(runSyncCycle).toHaveBeenCalledTimes(2);
 			expect((await store()).googleAutoSync).toBe(false);
 			sync.setGoogleAutoSync(true);
 			await vi.advanceTimersByTimeAsync(5000);
-			expect(runSyncCycle).toHaveBeenCalledTimes(4);
+			expect(runSyncCycle).toHaveBeenCalledTimes(3);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('keeps reconnect and passphrase changes idle and cancels queued uploads for download only', async () => {
+		const sync = await store();
+		grant();
+		await sync.connectGoogleDrive('desktop', '', '');
+		sync.signOut();
+		grant();
+		await sync.connectGoogleDrive('desktop', '', '');
+		await sync.configureGoogleDrivePassphrase('private');
+		expect(runSyncCycle).not.toHaveBeenCalled();
+		vi.useFakeTimers();
+		try {
+			sync.setGoogleAutoSync(true);
+			await sync.syncNow('download');
+			await vi.advanceTimersByTimeAsync(6000);
+			expect(runSyncCycle).toHaveBeenCalledTimes(1);
+			expect(sync.autoSyncEnabled).toBe(false);
 		} finally {
 			vi.useRealTimers();
 		}
@@ -177,7 +202,7 @@ describe('Optional Google account', () => {
 		const sync = await store();
 		grant();
 		expect(await sync.connectGoogleDrive('desktop', '', 'demo')).toBe(true);
-		expect(runSyncCycle).toHaveBeenCalledTimes(1);
+		expect(runSyncCycle).toHaveBeenCalledTimes(0);
 		sync.signOut();
 		expect(sync.enabled).toBe(false);
 		expect(sync.isGoogleConnected).toBe(false);
@@ -188,6 +213,6 @@ describe('Optional Google account', () => {
 		vi.resetModules();
 		grant('other');
 		expect(await (await store()).connectGoogleDrive('desktop', '', '')).toBe(false);
-		expect(runSyncCycle).toHaveBeenCalledTimes(1);
+		expect(runSyncCycle).toHaveBeenCalledTimes(0);
 	});
 });

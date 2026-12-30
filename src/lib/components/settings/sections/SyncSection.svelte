@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DriveActions from '$lib/components/DriveActions.svelte';
 	import ArrowRight from 'lucide-svelte/icons/arrow-right';
 	import Cloud from 'lucide-svelte/icons/cloud';
 	import Eye from 'lucide-svelte/icons/eye';
@@ -151,7 +152,9 @@
 			{/if}
 		</div>
 
-		{#if syncStore.enabled}
+		{#if syncStore.enabled && syncStore.provider === 'google_drive'}
+			<DriveActions />
+		{:else if syncStore.enabled}
 			<div class="flex items-center gap-2">
 				<Button
 					variant="outline"

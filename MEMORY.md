@@ -48,9 +48,11 @@ Quick reference for AI agents and developers on where features live and how non-
 - `components/GoogleAccount.svelte` is shared by first-run onboarding and General settings. Desktop identity uses the existing system-browser PKCE loopback in `sync/google-drive-adapter.ts` and reads verified UserInfo. Local mode needs no OAuth configuration.
 - `stores/sync.svelte.ts` remembers only the profile for identity-only login. The explicit Drive connection checks the Google subject against the profile and the persistent planner owner before starting a cycle. Sign-out clears Drive tokens and leaves planner data and the owner binding intact.
 
+- **Drive restore**: `DriveActions.svelte` is shared by both planners. Drive consent and passphrase changes leave auto-sync off. `sync/restore.ts` stages the full snapshot and deltas before `commands.replacePlanner`. Migration 005 uses one SQLite trigger for atomic full replacement, sync cursors, and one local recovery image (including unsent operations). Keep the column mapping in sync with schema changes.
+
 ### Wisp interface
 
-- The Wisp overview uses the owl W in `static/wisp/icon.svg` and the full inline wordmark in `static/wisp/index.html`. The top-right wordmark opens Tools. `planner.js` calls `celebrateCompletion()` in `wordmark.js` only after a successful completion. Keep the native icons under `src-tauri/icons` in sync with the W.
+- The Wisp overview uses the owl W in `static/wisp/icon.svg` and the full inline wordmark in `static/wisp/index.html`. The top-left wordmark opens Tools. The whole wordmark uses the theme accent. Eyes, beak, tick and bouncing dot share a contrasting shade of that accent. `planner.js` calls `celebrateCompletion()` in `wordmark.js` only after a successful completion. Keep the native icons under `src-tauri/icons` in sync with the W.
 
 - In the Wisp overview, `WispPlanner.svelte` keeps native controls above the iframe. Only `static/wisp/index.html`’s `main` scrolls vertically beneath the header and dock. Drag auto-scroll in `static/wisp/tasks.js` uses its bounds.
 
@@ -67,7 +69,7 @@ Quick reference for AI agents and developers on where features live and how non-
 ### Wisp default workspace
 
 - `WispPlanner.svelte` hosts the same-origin `static/wisp/index.html` view to isolate the approved design's document styles, canvas and native dialogs. `connect.js` accepts snapshots from `stores/planner/wisp.ts` and delegates writes to the planner and command bus. Never load prototype sample data or a second task store.
-- Settings → Advanced workspace restores the original navigation and full planner tools. The Wisp button returns to the new layout. Recurring tasks, events and linked items open the full editor.
+- Settings → Advanced workspace restores the original navigation and full planner tools. The Wisp button returns to the new layout. Wisp opens tasks, recurring occurrences, events and linked items in its own editor. Advanced expands schedule fields inline. Delete confirms in the same editor and uses the Wisp Undo notification.
 
 - `WispTools.svelte` hosts existing WeekPanel, ListsPanel, SpaceMenuContent and GoogleAccount views. `static/wisp/locale.js` translates fixed UI text only. Keep numeric day indexes stable when filtering visible weekdays so drag destinations and saved sizes remain correct.
 - Local releases use `scripts/windows-release.mjs` with the portable config for both standalone and NSIS builds. Preserve the existing app identifier and SQLite filename when changing display branding. OAuth is optional and prompts the system browser to choose an account.

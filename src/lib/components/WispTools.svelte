@@ -4,6 +4,7 @@
 	import { pushBackLayer } from '$lib/domain/back-navigation';
 	import { t } from '$lib/i18n';
 	import { syncStore } from '$lib/stores/sync.svelte';
+	import DriveActions from './DriveActions.svelte';
 	import GoogleAccount from './GoogleAccount.svelte';
 	import X from 'lucide-svelte/icons/x';
 
@@ -75,26 +76,7 @@
 					{#if !supported || !syncStore.gdriveClientId.trim()}
 						<p class="text-sm text-muted-foreground">{supported ? t('googleBuildMissing') : t('googleDesktopOnly')}</p>
 					{:else if active}
-						<label class="flex items-start justify-between gap-3 rounded-xl border p-3">
-							<span>
-								<span class="block text-sm font-medium">Auto-sync</span>
-								<span class="block text-xs text-muted-foreground">Sync saved changes automatically when online.</span>
-							</span>
-							<input type="checkbox" class="mt-1 size-4 accent-primary" checked={syncStore.googleAutoSync}
-								onchange={(event) => syncStore.setGoogleAutoSync(event.currentTarget.checked)} />
-						</label>
-						<div class="flex flex-wrap gap-2">
-							<button class="action" disabled={syncStore.isSyncing} onclick={() => void syncStore.syncNow()}>{t('syncNow')}</button>
-							<button class="action" disabled={syncStore.isSyncing} onclick={() => syncStore.disableSync()}>{t('syncDisable')}</button>
-						</div>
-						<details class="rounded-xl border p-3">
-							<summary class="cursor-pointer text-sm font-medium">Advanced sync</summary>
-							<p class="my-2 text-xs text-muted-foreground">Choose one direction for this sync. Auto-sync uses both directions.</p>
-							<div class="flex flex-wrap gap-2">
-								<button class="action" disabled={syncStore.isSyncing} onclick={() => void syncStore.syncNow('upload')}>Upload changes</button>
-								<button class="action" disabled={syncStore.isSyncing} onclick={() => void syncStore.syncNow('download')}>Download changes</button>
-							</div>
-						</details>
+						<DriveActions />
 					{:else}
 						<label class="block text-sm">
 								{t('syncPassphraseLabel')}

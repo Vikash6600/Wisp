@@ -527,6 +527,7 @@ class PlannerStore {
 			this.offscreenTask = null;
 			this.offscreenSubtasks = [];
 			await commands.clearAllData();
+			syncStore.backupAt = null;
 			await Promise.all([this.refreshSpaces(), this.refreshAllTaskViews()]);
 		});
 	}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { plannerStore as planner } from '$lib/stores/planner.svelte';
 	import { uiStore as ui } from '$lib/stores/ui.svelte';
-	import { snapshot, save, move, list, toggle } from '$lib/stores/planner/wisp';
+	import { snapshot, save, move, list, toggle, remove } from '$lib/stores/planner/wisp';
 	import { starterTags } from '$lib/domain/task-tags';
 	import { WISP_THEME_KEY } from '$lib/domain/wisp-themes';
 	import {
@@ -26,7 +26,7 @@
 		tools: (panel: 'menu' | 'account' | 'sync') => tools.open(panel),
 		t,
 		workspace: () => workspace(),
-		details: (id: string) => ui.openTaskDetail(id),
+		remove,
 		dates: (start: string, end: string) => planner.getScheduledDatesInRange(start, end),
 		navigate: (date: string) => planner.goToDate(date),
 		theme: (name: string) => {

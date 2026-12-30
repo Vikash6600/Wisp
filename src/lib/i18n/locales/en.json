@@ -9,7 +9,7 @@
 	"googleWaiting": "Finish signing in in your browser.",
 	"googleLoginFailed": "Sign-in did not finish. Try again or continue offline.",
 	"googleLogoutHint": "Signing out stops Google sync. Local tasks remain visible on this device.",
-	"googleSyncHint": "Connect to sync this planner with the selected Google Drive account.",
+	"googleSyncHint": "Connecting does not transfer data. Choose a sync direction or turn on auto-sync.",
 	"appName": "Wisp",
 	"today": "Today",
 	"prevWeek": "Previous week",

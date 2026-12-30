@@ -332,6 +332,7 @@ export function createSqliteBackupOps(ctx: SqliteContext, metaDeps: BackupMetaDe
 					[now]
 				);
 
+				await db.execute("DELETE FROM app_meta WHERE key IN ('planner_backup', 'planner_backup_at')");
 				for (const r of taskRows) {
 					await ctx.appendOplog('task', r.id, 'delete', { id: r.id, deletedAt: now }, now);
 				}

@@ -1,4 +1,5 @@
 import { commands, registerMutationListener } from '$lib/commands';
+import { recoverPlanner } from '$lib/sync/restore';
 import { runSyncCycle, type SyncDirection, type SyncProgress } from '$lib/sync/engine';
 import {
 	authorizeGoogleDrive,
@@ -265,6 +266,7 @@ class SyncStore {
 			this.mutationListenerRegistered = true;
 			registerMutationListener(() => this.notifyLocalMutation());
 		}
+		this.backupAt = Number(await commands.getMeta('planner_backup_at')) || null;
 		const rawLast = await commands.getMeta(META_LAST_SYNCED_AT);
 		if (rawLast) {
 			const ts = Number(rawLast);
@@ -387,10 +389,10 @@ class SyncStore {
 			this.gdriveExpiresAt = tokens.expiresAt;
 			this.passphrase = passphrase;
 			this.enabled = true;
-			this.persistConfig();
+			this.setGoogleAutoSync(false);
 			this.signingIn = false;
 			this.isSyncing = false;
-			return this.syncNow();
+			return true;
 		} catch (err) {
 			if (!fromSignIn || attempt === this.attempt) {
 				this.lastError = err instanceof Error ? err.message : String(err);
@@ -408,8 +410,8 @@ class SyncStore {
 		this.passphrase = passphrase;
 		this.enabled = true;
 		this.lastError = null;
-		this.persistConfig();
-		return this.syncNow();
+		this.setGoogleAutoSync(false);
+		return true;
 	}
 
 	disableSync() {
@@ -422,8 +424,14 @@ class SyncStore {
 		this.persistConfig();
 	}
 
-	async syncNow(direction: SyncDirection = 'both'): Promise<boolean> {
+	backupAt = $state<number | null>(null);
+
+	async syncNow(direction: SyncDirection | 'recover' = 'both'): Promise<boolean> {
 		if (!this.enabled || this.isSyncing) return false;
+		if (direction === 'recover' || direction === 'restore') {
+			if (this.provider !== 'google_drive') return false;
+		}
+		if (this.provider === 'google_drive' && direction !== 'both') this.setGoogleAutoSync(false);
 		const adapter = this.createAdapter();
 		if (!adapter) return false;
 
@@ -431,6 +439,13 @@ class SyncStore {
 		this.syncProgress = { phase: 'starting' };
 		this.lastError = null;
 		try {
+			if (direction === 'recover') {
+				this.lastSyncedAt = await recoverPlanner(commands);
+				this.backupAt = Number(await commands.getMeta('planner_backup_at'));
+				await this.refreshPendingOps();
+				await this.onRemoteApplied?.();
+				return true;
+			}
 			const res = await runSyncCycle(adapter, {
 				direction,
 				passphrase: this.passphrase.trim() || null,
@@ -439,6 +454,7 @@ class SyncStore {
 				}
 			});
 			this.lastSyncedAt = res.syncedAt;
+			if (direction === 'restore') this.backupAt = Number(await commands.getMeta('planner_backup_at'));
 			await this.refreshPendingOps();
 			if ((res.pulledOps > 0 || res.appliedSnapshot) && this.onRemoteApplied) {
 				this.syncProgress = { phase: 'refreshing_ui' };

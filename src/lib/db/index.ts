@@ -204,6 +204,13 @@ export interface DbRepository {
 	applyRemoteSyncOps(ops: SyncOp[]): Promise<number>;
 	exportSyncSnapshot(): Promise<SyncSnapshotPayload>;
 	applySyncSnapshot(snapshot: SyncSnapshotPayload): Promise<number>;
+	replacePlanner(next: PlannerImage, backup: PlannerImage): Promise<void>;
+}
+
+export interface PlannerImage {
+	snapshot: SyncSnapshotPayload;
+	pending: SyncOp[];
+	meta: Record<string, string>;
 }
 
 export interface SyncSnapshotPayload {
