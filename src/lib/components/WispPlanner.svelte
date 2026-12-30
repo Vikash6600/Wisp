@@ -64,7 +64,7 @@
 
 {#if isCustomTitlebarDesktop() || isMacDesktopPlatform()}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="flex justify-end min-h-8" onmousedown={handleOverlayWindowDrag}>
+	<div class="flex h-8 shrink-0 items-center justify-end px-1" onmousedown={handleOverlayWindowDrag}>
 		<WindowControls />
 	</div>
 {/if}

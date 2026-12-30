@@ -50,6 +50,8 @@ Quick reference for AI agents and developers on where features live and how non-
 
 ### Wisp interface
 
+- In the Wisp overview, `WispPlanner.svelte` keeps native controls above the iframe. Only `static/wisp/index.html`’s `main` scrolls vertically beneath the header and dock. Drag auto-scroll in `static/wisp/tasks.js` uses its bounds.
+
 - `domain/wisp-themes.ts` holds the 18 palettes. `WispBackdrop.svelte` applies the selected palette to root CSS tokens and draws the optional landscape. Appearance settings keep Classic available.
 - The top toolbar opens `QuickTaskDialog.svelte`. It creates scheduled tasks or list tasks through the existing planner actions and opens the existing details editor after saving.
 - `WeekListView.svelte` supports per-column widths on desktop, Fit week, and an intrinsic-width Auto-fit mode. Mobile and print retain their existing layouts.
@@ -77,3 +79,7 @@ Wisp exposes theme, account and Google Drive sync controls. The workspace switch
 The Continue with Google button requests identity and Drive app-data access together. After consent, the sync store confirms the account matches any existing planner binding, then starts the first sync. Cancelling the app-side sign-in attempt ignores late OAuth responses. If a remote planner was encrypted, use the same passphrase in Google Drive sync settings before retrying.
 
 Google Drive Auto-sync defaults on. The preference gates startup, focus, periodic pulls and debounced task mutations. Turning it off cancels scheduled work and leaves manual Sync now available.
+
+### One-way Google Drive sync
+
+Wisp Settings → Cloud sync → Advanced sync offers Upload changes and Download changes. Upload sends pending task deltas without reading or compacting cloud data. Download applies remote changes without uploading pending edits. Sync now and Auto-sync use both directions and retain snapshot compaction.

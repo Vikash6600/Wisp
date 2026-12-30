@@ -3,6 +3,10 @@
 }
 body {
 	margin: 0;
+	display: flex;
+	flex-direction: column;
+	height: 100dvh;
+	overflow: clip;
 	--base: #11182c;
 	--fg: white;
 	--panel: #141933;
@@ -161,7 +165,11 @@ nav .active {
 	background: linear-gradient(90deg, var(--fg) 50%, transparent 50%) !important;
 }
 main {
-	margin: 0 3.6% 40px;
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding: 0 3.6% 44px;
 }
 section {
 	margin: 39px 0 32px;
@@ -548,9 +556,6 @@ strong {
 strong svg {
 	stroke: var(--mark);
 }
-main {
-	margin-bottom: 136px;
-}
 #palette,
 #bar button {
 	background: var(--panel);
@@ -791,7 +796,7 @@ body:not(.solid) nav b {
 	header,
 	body:not(.solid) header {
 		height: 60px;
-		padding-top: 5px;
+		padding-top: 0;
 	}
 	#bar {
 		margin: 10px 0 18px;
@@ -849,9 +854,6 @@ body:not(.solid) nav b {
 	#lists {
 		grid-template-columns: 1fr;
 	}
-	main {
-		margin-bottom: 112px;
-	}
 }
 @media (prefers-reduced-motion: reduce) {
 	#dock {
@@ -860,17 +862,15 @@ body:not(.solid) nav b {
 }
 #dock {
 	position: fixed;
-	top: 16px;
+	top: 9px;
 	bottom: auto;
 	animation: none;
 	padding: 5px;
 }
 header,
 body:not(.solid) header {
-	height: 92px;
-}
-main {
-	margin-bottom: 44px;
+	flex: none;
+	height: 76px;
 }
 #grid {
 	grid-template-columns: repeat(var(--count,7), minmax(178px, 1fr));
@@ -998,14 +998,14 @@ dialog[open] {
 }
 @media (max-width: 800px) {
 	#dock {
-		top: 67px;
+		top: 56px;
 	}
 	header,
 	body:not(.solid) header {
 		height: 60px;
 	}
 	main {
-		margin-top: 82px;
+		margin-top: 62px;
 	}
 	#grid {
 		grid-template-columns: repeat(var(--count,7), 100%);
@@ -1038,9 +1038,6 @@ header .primary {
 }
 header .primary:hover {
 	transform: translateY(-1px);
-}
-#dock {
-	position: absolute;
 }
 article,
 article * {

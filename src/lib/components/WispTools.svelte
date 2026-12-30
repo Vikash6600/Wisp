@@ -87,6 +87,14 @@
 							<button class="action" disabled={syncStore.isSyncing} onclick={() => void syncStore.syncNow()}>{t('syncNow')}</button>
 							<button class="action" disabled={syncStore.isSyncing} onclick={() => syncStore.disableSync()}>{t('syncDisable')}</button>
 						</div>
+						<details class="rounded-xl border p-3">
+							<summary class="cursor-pointer text-sm font-medium">Advanced sync</summary>
+							<p class="my-2 text-xs text-muted-foreground">Choose one direction for this sync. Auto-sync uses both directions.</p>
+							<div class="flex flex-wrap gap-2">
+								<button class="action" disabled={syncStore.isSyncing} onclick={() => void syncStore.syncNow('upload')}>Upload changes</button>
+								<button class="action" disabled={syncStore.isSyncing} onclick={() => void syncStore.syncNow('download')}>Download changes</button>
+							</div>
+						</details>
 					{:else}
 						<label class="block text-sm">
 								{t('syncPassphraseLabel')}

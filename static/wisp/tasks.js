@@ -259,13 +259,16 @@ function track(x, y) {
 		(y + 8) +
 		'px)';
 }
+const plannerViewport = document.querySelector('main');
 function scrollEdges() {
 	if (!carry) return;
 	let { x, y } = carry,
 		r = grid.getBoundingClientRect();
 	if (y > r.top && y < r.bottom)
 		grid.scrollLeft += x < r.left + 32 ? -10 : x > r.right - 32 ? 10 : 0;
-	if (y < 50 || y > innerHeight - 50) window.scrollBy(0, y < 50 ? -9 : 9);
+	const viewport = plannerViewport.getBoundingClientRect();
+	if (y < viewport.top + 50 || y > viewport.bottom - 50)
+		plannerViewport.scrollBy(0, y < viewport.top + 50 ? -9 : 9);
 	track(x, y);
 	carry.frame = requestAnimationFrame(scrollEdges);
 }

@@ -84,6 +84,32 @@ describe('sync engine (runSyncCycle)', () => {
 		}
 	});
 
+	it('uploads only local changes and downloads without sending pending edits', async () => {
+		const adapter = new MemorySyncAdapter();
+		const deviceA = await createIsolatedDevice();
+		const deviceB = await createIsolatedDevice();
+		const date = '2026-12-08';
+		const local = await deviceA.cmd.createTask({ title: 'From A', scheduledDate: date });
+		await deviceB.cmd.createTask({ title: 'From B', scheduledDate: date });
+
+		const upload = await runSyncCycle(adapter, { commands: deviceA.cmd, direction: 'upload' });
+		expect(upload).toMatchObject({ pushedOps: 1, pulledOps: 0, appliedSnapshot: false });
+		expect([...adapter.files.keys()].every((name) => name.startsWith('deltas/'))).toBe(true);
+		expect(await deviceA.cmd.countPendingSyncOps()).toBe(0);
+
+		const remoteBeforeDownload = [...adapter.files.entries()];
+		const download = await runSyncCycle(adapter, { commands: deviceB.cmd, direction: 'download' });
+		expect(download).toMatchObject({ pushedOps: 0, pulledOps: 1 });
+		expect(await deviceB.cmd.countPendingSyncOps()).toBe(1);
+		expect([...adapter.files.entries()]).toEqual(remoteBeforeDownload);
+
+		await runSyncCycle(adapter, { commands: deviceB.cmd, direction: 'upload' });
+		await deviceA.cmd.deleteTask(local.id);
+		await runSyncCycle(adapter, { commands: deviceA.cmd, direction: 'upload' });
+		const deletion = await runSyncCycle(adapter, { commands: deviceB.cmd, direction: 'download' });
+		expect(deletion).toMatchObject({ pushedOps: 0, pulledOps: 1 });
+	});
+
 	it('performs a two-device encrypted sync roundtrip including cascaded subtask deletions', async () => {
 		const adapter = new MemorySyncAdapter();
 		const passphrase = 'shared-e2ee-passphrase';

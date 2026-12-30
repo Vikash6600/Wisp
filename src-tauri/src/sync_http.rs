@@ -70,10 +70,10 @@ fn validate_http_url(url: &str) -> Result<(), String> {
 fn validate_google_oauth_url(url: &str) -> Result<(), String> {
     let trimmed = url.trim();
     if trimmed.chars().any(|c| c.is_whitespace() || c == '\0') {
-        return Err("La URL de autorización OAuth contiene espacios o caracteres inválidos.".to_string());
+        return Err("The OAuth authorization URL contains spaces or invalid characters.".to_string());
     }
     if !trimmed.starts_with("https://accounts.google.com/o/oauth2/v2/auth?") {
-        return Err("URL de autorización OAuth no permitida.".to_string());
+        return Err("This OAuth authorization URL is not allowed.".to_string());
     }
     Ok(())
 }
@@ -550,14 +550,14 @@ pub async fn sync_oauth_loopback(
 ) -> Result<OAuthCallbackPayload, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let listener = TcpListener::bind("127.0.0.1:0")
-            .map_err(|e| format!("No se pudo abrir puerto local para OAuth: {}", e))?;
+            .map_err(|e| format!("Could not open a local port for OAuth: {}", e))?;
         let port = listener
             .local_addr()
-            .map_err(|e| format!("Error leyendo puerto OAuth: {}", e))?
+            .map_err(|e| format!("Could not read the OAuth port: {}", e))?
             .port();
         listener
             .set_nonblocking(true)
-            .map_err(|e| format!("Error configurando socket OAuth: {}", e))?;
+            .map_err(|e| format!("Could not configure the OAuth socket: {}", e))?;
 
         let redirect_uri = format!("http://127.0.0.1:{}/callback", port);
         let auth_url =
@@ -575,12 +575,12 @@ pub async fn sync_oauth_loopback(
                 Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                     if Instant::now() >= deadline {
                         return Err(
-                            "Tiempo de espera agotado al conectar con Google Drive.".to_string()
+                            "Timed out while connecting to Google Drive.".to_string()
                         );
                     }
                     std::thread::sleep(Duration::from_millis(120));
                 }
-                Err(e) => return Err(format!("Error aceptando callback OAuth: {}", e)),
+                Err(e) => return Err(format!("Could not accept the OAuth callback: {}", e)),
             }
         };
 
@@ -588,7 +588,7 @@ pub async fn sync_oauth_loopback(
         let mut buf = [0u8; 8192];
         let n = stream
             .read(&mut buf)
-            .map_err(|e| format!("Error leyendo respuesta OAuth: {}", e))?;
+            .map_err(|e| format!("Could not read the OAuth response: {}", e))?;
         let req_text = String::from_utf8_lossy(&buf[..n]);
         let first_line = req_text.lines().next().unwrap_or("");
         let req_target = first_line.split_whitespace().nth(1).unwrap_or("");
@@ -615,9 +615,9 @@ pub async fn sync_oauth_loopback(
             && code.as_ref().is_some_and(|c| !c.is_empty());
 
         let html_body = if is_ok {
-            "<!doctype html><html><body style=\"font-family:system-ui;text-align:center;padding:48px\"><h2>Wisp conectado a Google Drive</h2><p>Ya puedes cerrar esta ventana y volver a la app.</p></body></html>"
+            "<!doctype html><html lang=\"en\"><body style=\"font-family:system-ui;text-align:center;padding:48px\"><h2>Google authorization complete</h2><p>You can close this tab and return to Wisp.</p></body></html>"
         } else {
-            "<!doctype html><html><body style=\"font-family:system-ui;text-align:center;padding:48px\"><h2>No se pudo completar la autorización</h2><p>Vuelve a Wisp e inténtalo de nuevo.</p></body></html>"
+            "<!doctype html><html lang=\"en\"><body style=\"font-family:system-ui;text-align:center;padding:48px\"><h2>Google authorization could not be completed</h2><p>Return to Wisp and try again.</p></body></html>"
         };
 
         let http_resp = format!(
@@ -629,12 +629,12 @@ pub async fn sync_oauth_loopback(
         let _ = stream.flush();
 
         if let Some(err) = error_param {
-            return Err(format!("Autorización de Google cancelada o fallida: {}", err));
+            return Err(format!("Google authorization was cancelled or failed: {}", err));
         }
         if state.as_deref() != Some(expected_state.as_str()) {
-            return Err("El parámetro de seguridad state no coincide.".to_string());
+            return Err("The OAuth state did not match.".to_string());
         }
-        let final_code = code.ok_or_else(|| "Google no devolvió ningún código de autorización.".to_string())?;
+        let final_code = code.ok_or_else(|| "Google did not return an authorization code.".to_string())?;
 
         Ok(OAuthCallbackPayload {
             code: final_code,
@@ -642,7 +642,7 @@ pub async fn sync_oauth_loopback(
         })
     })
     .await
-    .map_err(|e| format!("Error interno en tarea OAuth: {}", e))?
+    .map_err(|e| format!("The OAuth task failed: {}", e))?
 }
 
 #[cfg(test)]
