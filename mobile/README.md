@@ -54,11 +54,9 @@ For a local Android test build with embedded JavaScript, run `pnpm check`, gener
 
 ## Android APK delivery
 
-[Wisp Android APK](../.github/workflows/build-mobile.yml) runs for relevant pushes to `main` and same-repository pull requests targeting `main` when opened, updated or reopened. A merge can therefore produce a second APK. Fork and Dependabot PRs are skipped. The path filter includes mobile source, shared planner code, prototype assets used by the app, the animated wordmark and pipeline files. Documentation-only changes are excluded.
+[Wisp Android APK](../.github/workflows/build-mobile.yml) runs only when a push to `main` changes a watched path, including when a pull request is merged. Opening or updating a pull request does not start a build. Manual dispatch is disabled. The workflow builds the `preview` profile for changes to mobile source, shared planner code, prototype assets used by the app, the animated wordmark or pipeline files.
 
-For manual delivery, open **Actions → Wisp Android APK → Run workflow**, select **main**, choose **preview** or **production**, and optionally enter comma-separated addresses in `notify_email`. Both profiles build an APK for internal installation. Production uses the production Expo environment and does not publish to a store.
-
-The email includes the PR or branch, build profile, a **Download Test APK** button linked to the EAS artifact, and a separate Expo build page. Keep these links private. If the sender or password is missing, the build still runs and the notification step warns that it skipped email. For a Gmail delivery error, use **Re-run failed jobs** to retry only the email.
+The email includes the branch, build profile, a **Download Test APK** button linked to the EAS artifact, and a separate Expo build page. Keep these links private. If the sender or password is missing, the build still runs and the notification step warns that it skipped email. For a Gmail delivery error, use **Re-run failed jobs** to retry only the email.
 
 ### One-time setup
 
@@ -73,7 +71,7 @@ The email includes the PR or branch, build profile, a **Download Test APK** butt
 | Secret | `EXPO_TOKEN` | Expo token with access to build this project |
 | Secret | `MAIL_USERNAME` | Optional override for the Borewise Gmail sender and default recipient |
 | Secret | `MAIL_PASSWORD` | Gmail app password for the sender |
-| Secret | `NOTIFY_EMAIL` | Optional comma-separated recipient addresses. A manual override takes precedence. |
+| Secret | `NOTIFY_EMAIL` | Optional comma-separated recipient addresses. |
 
 The workflow uses the existing `EXPO_TOKEN` and `MAIL_PASSWORD` secrets. Without address overrides, it sends to the same Gmail account it authenticates with. `WISP_GOOGLE_DESKTOP_JSON` stays in the Windows pipeline. The mail job uses Gmail over TLS on port 465. Run `python -B -m unittest discover -s .github/mobile` from the repository root to test delivery with mocked SMTP.
 

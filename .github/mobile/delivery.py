@@ -71,21 +71,19 @@ def send():
     recipients = os.getenv("NOTIFY_EMAIL", "").strip() or sender
     targets = list(dict.fromkeys(address(v) for v in recipients.split(",")))
     apk, page = https(required("APK_URL")), https(required("BUILD_URL"))
-    pr = os.getenv("PR_NUMBER")
-    target = f"PR #{pr}" if pr else required("GITHUB_REF_NAME")
-    title = f"{target} — {os.getenv('PR_TITLE', '')}" if pr else target
+    target = required("GITHUB_REF_NAME")
     profile = required("PROFILE")
     message = EmailMessage()
     message["From"] = Address("Wisp Test Build", addr_spec=sender)
     message["To"] = ", ".join(targets)
     message["Subject"] = f"Wisp Test APK Ready — {target}"
     message.set_content(
-        f"{title}\nProfile: {profile}\n\nDownload Test APK: {apk}\n\nExpo build page: {page}\n"
+        f"{target}\nProfile: {profile}\n\nDownload Test APK: {apk}\n\nExpo build page: {page}\n"
     )
     message.add_alternative(f"""
     <div style="font-family:sans-serif;max-width:560px;line-height:1.5;color:#1b1f23">
       <h2 style="color:#283b70">Wisp Test APK Ready</h2>
-      <p><strong>Build target:</strong> {escape(title)}</p>
+      <p><strong>Build target:</strong> {escape(target)}</p>
       <p><strong>Profile:</strong> {escape(profile)}</p>
       <p style="margin:20px 0">
         <a href="{escape(apk)}" style="background:#283b70;color:white;padding:12px 20px;

@@ -1,5 +1,8 @@
 const pending = new Map();
 let failedSync = false;
+let syncedRevision, syncedPlanner;
+const pollDelay = 10000;
+let retryDelay = 0;
 let seq = 0,
 	core,
 	email = '',
@@ -95,7 +98,7 @@ function mutate(action, redraw = true, after) {
 		}
 	});
 }
-function schedule(delay = 2500) {
+function schedule(delay = 1200) {
 	clearTimeout(syncTimer);
 	if (auto && email) syncTimer = setTimeout(() => sync(false), delay);
 }
@@ -165,6 +168,7 @@ function cloud() {
 				await native('logout');
 				clearTimeout(syncTimer);
 				email = passphrase = status = '';
+				syncedRevision = syncedPlanner = undefined;
 				cloud();
 			} catch (e) {
 				failure(e);
@@ -175,7 +179,7 @@ function cloud() {
 async function sync(manual) {
 	if (syncing || !email) return;
 	if (!manual && (!auto || sheet.open || document.hidden)) {
-		schedule(30000);
+		schedule(pollDelay);
 		return;
 	}
 	syncing = true;
@@ -183,8 +187,14 @@ async function sync(manual) {
 	if (manual) cloud();
 	const job = queue.then(async () => {
 		const before = core.read();
+		let checking = true;
 		try {
-			const files = await native('files');
+			const { paths: files, revision } = await native('files');
+			checking = false;
+			if (retryDelay) status = '';
+			retryDelay = 0;
+			if (!manual && (!auto || sheet.open || document.hidden)) return;
+			if (!manual && revision === syncedRevision && before === syncedPlanner) return;
 			const adapter = {
 				id: 'google-drive',
 				list: async (prefix) => files.filter((p) => p.startsWith(prefix + '/')),
@@ -202,13 +212,23 @@ async function sync(manual) {
 			await WispCore.verifyDrive(files, adapter, passphrase);
 			const options = { commands: core.cmd, passphrase };
 			// Pull first so an encrypted or unreadable remote never receives a plain upload.
-			await WispCore.runSyncCycle(adapter, { ...options, direction: 'download' });
+			const pull = await WispCore.runSyncCycle(adapter, { ...options, direction: 'download' });
 			await WispCore.runSyncCycle(adapter, { ...options, direction: 'upload' });
 			await native('save', core.read());
+			syncedRevision = revision;
+			syncedPlanner = core.read();
 			status = 'Synced ' + new Date().toLocaleTimeString();
-			await project();
-			render(0, true);
+			if (pull.pulledOps || pull.appliedSnapshot) {
+				await project();
+				render(0, true);
+			}
 		} catch (e) {
+			if (!manual && checking && /network|timed? ?out|aborted|Drive returned (429|5\d\d)/i.test(e.message)) {
+				retryDelay = Math.min(120000, retryDelay ? retryDelay * 2 : 20000);
+				status = 'Drive is temporarily unavailable. Wisp will retry automatically.';
+				return;
+			}
+			retryDelay = 0;
 			failedSync = true;
 			core = await WispCore.open(before);
 			status = /cifrad|contrase/i.test(e.message)
@@ -223,12 +243,13 @@ async function sync(manual) {
 				undo('Sync paused', cloud);
 				document.querySelector('#toast button').textContent = 'Review';
 			}
-			schedule(120000);
+			schedule(retryDelay || pollDelay);
 		}
 	});
 	queue = job.catch(failure);
 	await queue;
 }
+sheet.addEventListener('close', () => schedule(750));
 window.onResume = () => {
 	refreshDate();
 	schedule(750);

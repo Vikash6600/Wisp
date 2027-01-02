@@ -3,7 +3,7 @@ name: Wisp Android APK
 on:
   push:
     branches: [main]
-    paths: &mobile_paths
+    paths:
       - 'mobile/**'
       - '!mobile/**/*.md'
       - '!mobile/.env.example'
@@ -22,39 +22,19 @@ on:
       - '!src/**/*.test.ts'
       - '.github/workflows/build-mobile.yml'
       - '.github/mobile/**'
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
-    paths: *mobile_paths
-  workflow_dispatch:
-    inputs:
-      notify_email:
-        description: Optional comma-separated recipient addresses
-        type: string
-        required: false
-      profile:
-        description: Android APK profile
-        type: choice
-        default: preview
-        options: [preview, production]
 
 permissions:
   contents: read
 
 concurrency:
   group: wisp-android-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 env:
-  PROFILE: ${{ inputs.profile || 'preview' }}
+  PROFILE: preview
 
 jobs:
   build:
-    if: >-
-      github.ref == 'refs/heads/main' ||
-      (github.event_name == 'pull_request' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     outputs:
@@ -113,7 +93,5 @@ jobs:
           BUILD_URL: ${{ needs.build.outputs.build_url }}
           MAIL_USERNAME: ${{ secrets.MAIL_USERNAME || 'vikashkrishna3@gmail.com' }}
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
-          NOTIFY_EMAIL: ${{ inputs.notify_email || secrets.NOTIFY_EMAIL }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
         run: python3 .github/mobile/delivery.py send

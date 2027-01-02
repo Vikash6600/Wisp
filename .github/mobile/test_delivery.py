@@ -14,7 +14,7 @@ class DeliveryTests(unittest.TestCase):
                           artifacts={"buildUrl": self.apk})
         env = dict(EXPO_OWNER="example", PROFILE="preview", MAIL_USERNAME="ci@example.invalid",
                    MAIL_PASSWORD="dummy", GITHUB_REF_NAME="main", APK_URL=self.apk, BUILD_URL=self.page)
-        self.enterContext(patch.dict(os.environ, env, NOTIFY_EMAIL="", PR_NUMBER="", PR_TITLE=""))
+        self.enterContext(patch.dict(os.environ, env, NOTIFY_EMAIL=""))
         self.ssl = self.enterContext(patch("delivery.smtplib.SMTP_SSL"))
         self.client = self.ssl.return_value.__enter__.return_value
         self.client.send_message.return_value = {}
@@ -42,14 +42,14 @@ class DeliveryTests(unittest.TestCase):
         self.assertIn("Download Test APK", message.get_body(("html",)).get_content())
         self.assertNotIn("dummy", str(message))
 
-    def test_pr_email(self):
-        os.environ.update(PR_TITLE="<title>", PR_NUMBER="7", NOTIFY_EMAIL="a@example.invalid,b@example.invalid")
+    def test_main_email_multiple_recipients(self):
+        os.environ.update(NOTIFY_EMAIL="a@example.invalid,b@example.invalid")
         delivery.send()
         message = self.client.send_message.call_args.args[0]
         self.assertEqual(len(message["To"].addresses), 2)
-        self.assertIn("PR #7", message["Subject"])
+        self.assertIn("Wisp Test APK Ready — main", message["Subject"])
         html = message.get_body(("html",)).get_content()
-        self.assertIn("&lt;title&gt;", html)
+        self.assertIn("Build target:</strong> main", html)
         self.assertIn(self.apk.replace("&", "&amp;"), html)
         self.assertIn(self.page, html)
 

@@ -26,6 +26,14 @@ try {
 					postMessage(message) {
 						const { action, id, data } = JSON.parse(message);
 						if (action === 'appearance') return;
+						if (action === 'login') return window.receive({ id, value: 'test@example.org' });
+						if (action === 'files') {
+							localStorage.polls = String(Number(localStorage.polls || 0) + 1);
+							if (localStorage.polls === '1') return window.receive({ id, error: 'Network request failed' });
+							const paths = localStorage.snapshot ? ['snapshots/latest.wtd'] : [];
+							return window.receive({ id, value: { paths, revision: String(paths.length) } });
+						}
+						if (action === 'read') return window.receive({ id, value: localStorage.snapshot });
 						if (action === 'save') localStorage.planner = data;
 						if (action === 'pref') localStorage[data.key] = data.value;
 						if (action === 'open') window.setInsets({ top, bottom, left: 0, right: 0 });
@@ -35,6 +43,8 @@ try {
 								action === 'open'
 									? {
 											raw: localStorage.planner,
+											auto: true,
+											connected: !!localStorage.connected,
 											theme: Number(localStorage.theme) || 0,
 											compact: localStorage.compact === 'true',
 										}
@@ -128,6 +138,28 @@ try {
 		await page.evaluate(() => window.onResume());
 		assert.notEqual(await q('#date').innerText(), date);
 		assert.equal(await q('h1').innerText(), 'Today');
+		if (width === 320) {
+			const snapshot = await page.evaluate(async () => {
+				const desktop = await window.WispCore.open(null);
+				await desktop.cmd.createTask({ title: 'From desktop', scheduledDate: window.key(new Date()) });
+				localStorage.clear();
+				localStorage.connected = 'true';
+				return JSON.stringify(await desktop.cmd.exportSyncSnapshot());
+			});
+			await page.reload();
+			await page.waitForFunction(() => localStorage.polls === '1');
+			await tap('#add');
+			await fill('[name=title]', 'Unfinished draft');
+			await page.evaluate((data) => {
+				localStorage.snapshot = data;
+				window.onResume();
+			}, snapshot);
+			await page.waitForTimeout(1100);
+			assert.equal(await q('[name=title]').inputValue(), 'Unfinished draft');
+			assert.equal(await page.evaluate(() => localStorage.polls), '1');
+			await page.keyboard.press('Escape');
+			await page.getByText('From desktop', { exact: true }).first().waitFor();
+		}
 		assert.deepEqual(errors, []);
 		console.log(width, height, 'passed');
 		await page.close();

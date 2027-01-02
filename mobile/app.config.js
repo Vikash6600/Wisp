@@ -9,7 +9,15 @@ module.exports = {
 	version: '0.1.1',
 	orientation: 'portrait',
 	backgroundColor: '#111d42',
-	android: { package: 'app.wisp.planner', versionCode: 2 },
+	icon: './assets/icon.png',
+	android: {
+		package: 'app.wisp.planner',
+		versionCode: 2,
+		adaptiveIcon: {
+			foregroundImage: './assets/adaptive-icon.png',
+			backgroundColor: '#000000',
+		},
+	},
 	ios: { bundleIdentifier: 'app.wisp.planner' },
 	plugins: [
 		'expo-sqlite',

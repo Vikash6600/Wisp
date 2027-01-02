@@ -25,6 +25,7 @@ interface OAuthCallbackPayload {
 }
 
 interface DriveFileMeta {
+	version: string;
 	id: string;
 	name: string;
 }
@@ -248,7 +249,7 @@ export class GoogleDriveSyncAdapter implements SyncAdapter {
 		do {
 			const params = new URLSearchParams({
 				spaces: 'appDataFolder',
-				fields: 'nextPageToken,files(id,name)',
+				fields: 'nextPageToken,files(id,name,version)',
 				pageSize: '1000'
 			});
 			if (queryFilter) {
@@ -281,6 +282,11 @@ export class GoogleDriveSyncAdapter implements SyncAdapter {
 		const safeName = path.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 		const files = await this.listAppDataFiles(`name = '${safeName}' and trashed = false`);
 		return files[0]?.id ?? null;
+	}
+
+	async revision(): Promise<string> {
+		const files = await this.listAppDataFiles('trashed = false');
+		return JSON.stringify(files.map((f) => JSON.stringify([f.name, f.id, f.version])).sort());
 	}
 
 	async list(prefix: string): Promise<string[]> {

@@ -115,8 +115,11 @@
 				);
 			}
 		}, 30_000);
+		const driveTimer = setInterval(() => {
+			if (!document.hidden) void syncStore.pollDrive();
+		}, 10_000);
 		const syncTimer = setInterval(() => {
-			if (syncStore.autoSyncEnabled) {
+			if (syncStore.autoSyncEnabled && (syncStore.provider !== 'google_drive' || document.hidden)) {
 				void syncStore.syncNow();
 			}
 		}, 120_000);
@@ -141,6 +144,7 @@
 		return () => {
 			clearInterval(timer);
 			clearInterval(syncTimer);
+			clearInterval(driveTimer);
 			window.removeEventListener('keydown', handleBoardTabCapture, { capture: true });
 			cleanupBackNavigation();
 			mcpStore.destroy();

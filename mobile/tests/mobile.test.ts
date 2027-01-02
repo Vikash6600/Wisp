@@ -78,6 +78,22 @@ test('encrypted desktop snapshot, mobile delta, wrong passphrase and idempotent 
 	assert.equal((await first.cmd.getTaskById(task.id)).completed, true);
 	assert.equal((await b.runSyncCycle(adapter, pull)).pulledOps, 0);
 });
+test('Drive polling detects in-place snapshot updates and ignores listing order', async (t) => {
+	const snapshot = { name: 'snapshots/latest.wtd', id: 'same', version: '1' };
+	const delta = { name: 'deltas/abc/1800000000000-aabbcc.wtd', id: 'new', version: '1' };
+	const files = [snapshot, delta];
+	t.mock.method(globalThis, 'fetch', async (url) => {
+		assert.match(url, /files\(id,name,version\)/);
+		return Response.json({ files });
+	});
+	const api = new Drive(async () => 'test-only');
+	const initial = await api.refresh();
+	files.reverse();
+	assert.equal((await api.refresh()).revision, initial.revision);
+	snapshot.version = '2';
+	assert.notEqual((await api.refresh()).revision, initial.revision);
+});
+
 test('Drive uses private appDataFolder, pagination and append-only deltas', async (t) => {
 	const calls = [];
 	const path = 'deltas/abc/1800000000000-aabbcc.wtd';
@@ -92,7 +108,7 @@ test('Drive uses private appDataFolder, pagination and append-only deltas', asyn
 		);
 	});
 	const api = new Drive(async () => 'test-only');
-	assert.deepEqual(await api.refresh(), ['snapshots/latest.wtd']);
+	assert.deepEqual((await api.refresh()).paths, ['snapshots/latest.wtd']);
 	assert.match(calls[1].url, /pageToken=page2/);
 	await api.append(path, '{"version":1}');
 	assert.match(calls[2].init.body, /appDataFolder/);
