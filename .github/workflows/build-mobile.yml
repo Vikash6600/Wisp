@@ -1,0 +1,119 @@
+name: Wisp Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: &mobile_paths
+      - 'mobile/**'
+      - '!mobile/**/*.md'
+      - '!mobile/.env.example'
+      - 'docs/prototype/mobile.html'
+      - 'docs/prototype/mobile.css'
+      - 'docs/prototype/mobile-palettes.js'
+      - 'static/wisp/wordmark.js'
+      - 'src/lib/commands/**'
+      - 'src/lib/db/local/**'
+      - 'src/lib/db/local-repository.ts'
+      - 'src/lib/domain/**'
+      - 'src/lib/i18n/locales/en.json'
+      - 'src/lib/sync/engine.ts'
+      - 'src/lib/sync/crypto.ts'
+      - 'src/lib/sync/restore.ts'
+      - '!src/**/*.test.ts'
+      - '.github/workflows/build-mobile.yml'
+      - '.github/mobile/**'
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths: *mobile_paths
+  workflow_dispatch:
+    inputs:
+      notify_email:
+        description: Optional comma-separated recipient addresses
+        type: string
+        required: false
+      profile:
+        description: Android APK profile
+        type: choice
+        default: preview
+        options: [preview, production]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wisp-android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PROFILE: ${{ inputs.profile || 'preview' }}
+
+jobs:
+  build:
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      apk_url: ${{ steps.eas.outputs.apk_url }}
+      build_url: ${{ steps.eas.outputs.build_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Test delivery logic without mail
+        run: python3 -B -m unittest discover -s .github/mobile
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+      - name: Install locked Expo dependencies
+        working-directory: mobile
+        run: pnpm install --frozen-lockfile
+      - name: Check types, sync, storage and phone layouts
+        working-directory: mobile
+        env:
+          WISP_BROWSER: chrome
+        run: |
+          pnpm check
+          pnpm test
+          pnpm run test:layout
+      - name: Build Android APK and verify EAS result
+        id: eas
+        working-directory: mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+          EXPO_OWNER: ${{ vars.EXPO_OWNER }}
+        run: |
+          EAS_PROJECT_ID=$(node -p "require('./app.config.js').extra.eas.projectId")
+          EXPO_OWNER=$(node -p "require('./app.config.js').owner")
+          export EAS_PROJECT_ID EXPO_OWNER
+          python3 ../.github/mobile/delivery.py check
+          pnpm --silent dlx eas-cli@28.5.0 build --platform android --profile "$PROFILE" --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          python3 ../.github/mobile/delivery.py result "$RUNNER_TEMP/build.json"
+
+  email:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/mobile
+      - name: Email APK download button via Gmail
+        env:
+          APK_URL: ${{ needs.build.outputs.apk_url }}
+          BUILD_URL: ${{ needs.build.outputs.build_url }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME || 'vikashkrishna3@gmail.com' }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          NOTIFY_EMAIL: ${{ inputs.notify_email || secrets.NOTIFY_EMAIL }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 .github/mobile/delivery.py send

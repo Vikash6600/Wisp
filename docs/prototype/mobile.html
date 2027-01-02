@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wisp · Mobile</title>
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+<main>
+<div id="scenery"><canvas id="sky"></canvas><div id="stars"></div><i id="meteor"></i></div>
+<header>
+<button id="tools" aria-label="More options" aria-haspopup="dialog"><svg viewBox="0 0 207 84" aria-hidden="true"><defs><linearGradient id="owlPlumage" x2="0%" y2="100%"><stop stop-color="var(--fg)"/><stop offset="100%" stop-color="var(--logo)"/></linearGradient></defs><g class="owl" fill="url(#owlPlumage)"><path d="M1 9Q13 16 27 17L17 21L29 51L40 25L46 25L57 51L69 21L59 17Q73 16 85 9L62 67H52L43 45L34 67H24Z"/><g class="eyelids" fill="var(--detail)"><path d="M21 24Q30 24 38 29C34 40 23 37 21 24ZM65 24Q56 24 48 29C52 40 63 37 65 24Z"/><g class="gaze"><ellipse cx="30" cy="30" rx="2.6" ry="4.4"/><ellipse cx="56" cy="30" rx="2.6" ry="4.4"/></g></g><path fill="var(--detail)" d="M39 47L43 43L47 47L43 55Z"/></g><path class="tick" pathLength="100" d="M17 39L36 57L70 19" fill="none" stroke="var(--detail)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M89 28H100V67H89Z"/><path class="dot" d="M94.5 9A6.5 6.5 0 1 1 94.4 22A6.5 6.5 0 1 1 94.5 9"/><path d="M141 32L136 39C129 34 119 34 119 38C119 44 143 40 143 55C143 69 121 73 106 62L111 54C120 61 132 61 132 56C132 50 108 54 108 39C108 26 129 23 141 32Z"/><path fill-rule="evenodd" d="M150 28H160V33C172 20 192 28 192 47C192 66 174 74 161 63V82H150ZM161 47C161 63 181 63 181 47C181 32 161 32 161 47Z"/></svg><span aria-hidden="true">⌄</span></button>
+<div class="line">
+<button id="search" aria-label="Search"></button>
+<button id="themes" aria-label="Themes"></button>
+<button id="settings" aria-label="Settings"></button>
+</div>
+</header>
+<article>
+<div class="hero">
+<div><button id="date"></button><h1></h1></div>
+<button id="home" aria-label="Go to today">Today</button>
+</div>
+<nav aria-label="Week"></nav>
+<section>
+<svg id="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" opacity=".16" stroke-width="3"/><circle id="progress" cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="3" pathLength="100" stroke-linecap="round"/></svg>
+<strong></strong><small id="count"></small>
+<button id="filter" aria-label="Filter by tag"></button>
+<div id="switch"><button aria-label="Agenda"></button><button aria-label="Time blocks"></button></div>
+</section>
+<div id="tasks"></div>
+</article>
+<aside><footer><button>Week</button><button>Overview</button><button>Lists</button></footer><button id="add" aria-label="Add task"></button></aside>
+<div id="toast" hidden role="status"></div>
+<dialog aria-labelledby="heading"><div class="bar"><strong id="heading"></strong><button aria-label="Close" id="closeSheet">×</button></div><div id="content"></div></dialog>
+</main>
+<script src="../../static/wisp/wordmark.js"></script>
+<script src="mobile-palettes.js"></script>
+<script src="mobile.js"></script>
+</body></html>

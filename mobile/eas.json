@@ -1,0 +1,13 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "development": { "developmentClient": true, "distribution": "internal" },
+    "production": { "extends": "preview", "environment": "production" },
+    "preview": {
+      "distribution": "internal",
+      "node": "24.13.0",
+      "pnpm": "10.18.2",
+      "android": { "buildType": "apk", "autoIncrement": true }
+    }
+  }
+}

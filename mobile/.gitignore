@@ -1,0 +1,11 @@
+.expo/
+dist/
+android/
+ios/
+generated.ts
+node_modules/
+*.apk
+*.ipa
+*.aab
+google-services.json
+GoogleService-Info.plist

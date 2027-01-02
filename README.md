@@ -90,6 +90,10 @@ Wisp helps you organize your week and personal projects without clutter, mandato
 
 ---
 
+## Expo mobile app
+
+See [mobile/README.md](mobile/README.md) for phone testing, native Google sign-in and Drive sync. After installing the root dependencies, run `cd mobile`, `pnpm install` and `pnpm start` for the offline Expo Go planner. Google sign-in needs a native build.
+
 ## Getting Started
 
 ### Prerequisites
