@@ -1,4 +1,4 @@
-function edit(task, place = view === 2 ? (Object.keys(lists).find((k) => lists[k]) ?? day) : day) {
+function edit(task, place = view === 2 ? (Object.keys(lists).find((k) => lists[k]) ?? day) : day, title = '') {
 	if (task?.locked) {
 		panel('Desktop task');
 		el(content, 'p', '', 'Edit linked, recurring or event details in Wisp for Windows.');
@@ -8,11 +8,11 @@ function edit(task, place = view === 2 ? (Object.keys(lists).find((k) => lists[k
 	const t = task
 		? structuredClone(task)
 		: {
-				title: '',
+				title,
 				place,
 				time: '',
 				duration: 30,
-				tag: '',
+				tag: filter,
 				notes: '',
 				subs: [],
 				done: false,
@@ -24,9 +24,15 @@ function edit(task, place = view === 2 ? (Object.keys(lists).find((k) => lists[k
  <label>Destination<select name="dest"><option value="day">Calendar</option></select></label>
  <div id="schedule">
  <label>Date<input type="date" name="date" min="1000-01-01" max="9999-12-31" required></label>
- <div class="spread"><label>Start<input type="time" name="time"></label><label>Minutes<input type="number" name="duration" min="1" max="1440" required></label></div>
+ <div class="line">
+ <button type="button" class="chip" id="todayDate">Today</button>
+ <button type="button" class="chip" id="tomorrowDate">Tomorrow</button>
+ <button type="button" class="chip" id="toggleTime" aria-controls="timeFields"></button>
  </div>
- <label>Tag<input name="tag" maxlength="30" placeholder="Studio, Personal…" list="tags"></label><datalist id="tags"></datalist>
+ <div class="spread" id="timeFields"><label>Start<input type="time" name="time" required></label><label>Minutes<input type="number" name="duration" min="1" max="1440" required inputmode="numeric"></label></div>
+ </div>
+ <div class="line"><label>Tag<input name="tag" maxlength="30" placeholder="Studio, Personal…" list="tags"></label>
+ <button type="button" class="square" id="clearTag" aria-label="Clear tag">×</button></div><datalist id="tags"></datalist>
  <label>Notes<textarea name="notes" rows="2" placeholder="Add context or a link"></textarea></label>
  <b>Subtasks</b><div id="subs"></div>
  <div class="spread"><input id="sub" placeholder="Add a step" maxlength="90" aria-label="New subtask"><button type="button" class="square" id="plus" aria-label="Add subtask">＋</button></div>
@@ -39,12 +45,41 @@ function edit(task, place = view === 2 ? (Object.keys(lists).find((k) => lists[k
 	});
 	f.dest.value = lists[t.place] ? t.place : 'day';
 	f.date.value = lists[t.place] ? day : t.place;
-	f.dest.onchange = () => {
+	let timed = Boolean(t.time);
+	function refreshSchedule() {
 		const off = f.dest.value !== 'day';
 		$('#schedule').hidden = off;
-		for (const k of ['date', 'time', 'duration']) f[k].disabled = off;
+		f.date.disabled = off;
+		$('#timeFields').hidden = !timed;
+		f.time.disabled = f.duration.disabled = off || !timed;
+		$('#toggleTime').textContent = timed ? 'Remove time' : '+ Add time';
+		$('#toggleTime').setAttribute('aria-expanded', String(timed));
+		press($('#todayDate'), f.date.value === now);
+		press($('#tomorrowDate'), f.date.value === shift(now, 1));
+	}
+	f.dest.onchange = f.date.onchange = refreshSchedule;
+	for (const [selector, offset] of [['#todayDate', 0], ['#tomorrowDate', 1]]) {
+		$(selector).onclick = () => {
+			f.date.value = shift(now, offset);
+			refreshSchedule();
+		};
+	}
+	$('#toggleTime').onclick = () => {
+		timed = !timed;
+		if (!timed) {
+			f.time.value = '';
+			f.duration.value = 30;
+		}
+		refreshSchedule();
+		if (timed) f.time.focus();
 	};
-	f.dest.onchange();
+	refreshSchedule();
+	f.tag.oninput = () => ($('#clearTag').hidden = !f.tag.value);
+	$('#clearTag').onclick = () => {
+		f.tag.value = '';
+		f.tag.oninput();
+	};
+	f.tag.oninput();
 	function draw() {
 		$('#subs').replaceChildren();
 		t.subs.forEach((s, i) => {
@@ -108,13 +143,13 @@ function edit(task, place = view === 2 ? (Object.keys(lists).find((k) => lists[k
 		Object.assign(t, {
 			title,
 			place: scheduled ? f.date.value : f.dest.value,
-			time: scheduled ? f.time.value : '',
+			time: scheduled && timed ? f.time.value : '',
 			duration: +f.duration.value || 30,
 			tag: f.tag.value.trim().replace(/^#/, ''),
 			notes: f.notes.value,
 			subs: t.subs.filter((s) => s.text.trim()),
 		});
-		if (filter !== t.tag) filter = '';
+		if (filter !== t.tag && !t.extraTags?.includes(filter)) filter = '';
 		if (scheduled) day = t.place;
 		view = scheduled ? 0 : 2;
 		sheet.close();

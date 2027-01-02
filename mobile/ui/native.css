@@ -72,6 +72,17 @@ dialog {
 dialog:has(.actions) {
 	padding-bottom: 0;
 }
+#schedule .line {
+	flex-wrap: wrap;
+	gap: 6px;
+}
+#schedule .chip {
+	min-height: 44px;
+	padding-inline: 9px;
+}
+#clearTag {
+	margin-top: 18px;
+}
 .actions {
 	padding-bottom: calc(12px + var(--bottom));
 }

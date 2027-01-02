@@ -384,7 +384,12 @@ function search() {
 			)
 				row(results, t, false, true);
 		}
-		if (!results.children.length) el(results, 'p', '', 'No matches');
+		if (!results.children.length) {
+			el(results, 'p', '', 'No matches');
+			const title = input.value.trim();
+			if (title && title.length <= 90 && !title.startsWith('#'))
+				button(results, 'Create task from search', () => edit(null, undefined, title), 'chip');
+		}
 	};
 	input.oninput();
 	input.focus();
