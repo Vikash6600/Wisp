@@ -297,7 +297,7 @@ class SyncStore {
 		this.debounceTimer = setTimeout(() => {
 			this.debounceTimer = null;
 			void this.syncNow();
-		}, 5000);
+		}, this.provider === 'google_drive' ? 1200 : 5000);
 	}
 
 	async configureLocalFolder(folderPath: string, passphrase: string): Promise<boolean> {
@@ -426,7 +426,14 @@ class SyncStore {
 
 	backupAt = $state<number | null>(null);
 
-	async syncNow(direction: SyncDirection | 'recover' = 'both'): Promise<boolean> {
+	private driveRevision: string | null = null;
+
+	async pollDrive() {
+		if (!this.autoSyncEnabled || this.provider !== 'google_drive' || this.debounceTimer) return;
+		await this.syncNow('both', true);
+	}
+
+	async syncNow(direction: SyncDirection | 'recover' = 'both', polling = false): Promise<boolean> {
 		if (!this.enabled || this.isSyncing) return false;
 		if (direction === 'recover' || direction === 'restore') {
 			if (this.provider !== 'google_drive') return false;
@@ -439,6 +446,13 @@ class SyncStore {
 		this.syncProgress = { phase: 'starting' };
 		this.lastError = null;
 		try {
+			let revision: string | null = null;
+			if (polling && adapter instanceof GoogleDriveSyncAdapter) {
+				revision = await adapter.revision();
+				if (!this.autoSyncEnabled) return false;
+				if (revision === this.driveRevision && !this.pendingOps) return true;
+			}
+			this.driveRevision = null;
 			if (direction === 'recover') {
 				this.lastSyncedAt = await recoverPlanner(commands);
 				this.backupAt = Number(await commands.getMeta('planner_backup_at'));
@@ -460,6 +474,7 @@ class SyncStore {
 				this.syncProgress = { phase: 'refreshing_ui' };
 				await this.onRemoteApplied();
 			}
+			this.driveRevision = revision;
 			return true;
 		} catch (err) {
 			this.lastError = err instanceof Error ? err.message : String(err);

@@ -59,6 +59,32 @@ describe('Optional Google account', () => {
 		});
 	});
 
+	it('polls Drive only when enabled and notices a replaced snapshot with the same file ID', async () => {
+		const sync = await store();
+		grant();
+		await sync.connectGoogleDrive('desktop', '', '');
+		await sync.pollDrive();
+		expect(runSyncCycle).not.toHaveBeenCalled();
+		vi.useFakeTimers();
+		try {
+			sync.setGoogleAutoSync(true);
+			await vi.advanceTimersByTimeAsync(1200);
+			expect(runSyncCycle).toHaveBeenCalledTimes(1);
+			for (const version of ['1', '1', '2']) {
+				request.mockResolvedValueOnce(response({
+					files: [{ name: 'snapshots/latest.wtd', id: 'same', version }]
+				}));
+				await sync.pollDrive();
+			}
+			expect(runSyncCycle).toHaveBeenCalledTimes(3);
+			sync.setGoogleAutoSync(false);
+			await sync.pollDrive();
+			expect(runSyncCycle).toHaveBeenCalledTimes(3);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('does not upload after the user cancels the account flow', async () => {
 		const sync = await store();
 		sync.gdriveClientId = 'desktop';

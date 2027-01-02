@@ -3,6 +3,11 @@ name: Build Windows executable
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'mobile/**'
+      - 'docs/prototype/mobile*'
+      - '.github/workflows/build-mobile.yml'
+      - '.github/mobile/**'
   workflow_dispatch:
 
 permissions:
